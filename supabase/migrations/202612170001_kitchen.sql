@@ -6,7 +6,8 @@ create table public.kitchen_head(
 );
 create table public.kitchen_chunks(
  upload uuid not null, idx integer not null check(idx between 0 and 127),
- payload text not null check(octet_length(payload) between 32 and 1450000),
+ -- Even a one-byte final fragment is valid when encoded as four base64 characters.
+ payload text not null check(octet_length(payload) between 4 and 1450000 and octet_length(payload)%4=0),
  created_at timestamptz not null default now(), primary key(upload,idx)
 );
 alter table public.kitchen_head enable row level security;
