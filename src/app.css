@@ -1,0 +1,36 @@
+main{outline:none}html{scroll-padding-bottom:100px}*{scroll-margin-block:16px}
+.skip{position:fixed;clip-path:inset(100%);left:8px;top:8px;padding:12px;background:var(--card);z-index:20}.skip:focus{clip-path:none}
+.grow{flex:1;min-width:min(100%,130px)}.tick{flex-wrap:nowrap;min-height:44px;cursor:pointer}.stock{display:flex;text-align:left}.stock small,.more{display:block}.stock .pill,.tick .pill{margin-left:6px;display:inline-flex}.stock .grow{min-width:80px}
+.more{color:var(--accent);font-weight:bold}.empty{display:flex;flex-direction:column;align-items:center;text-align:center;padding:36px 12px;gap:14px}.empty .tileIcon{width:64px;height:64px}
+.heroPhoto>.noPic{position:absolute;inset:0}.noPic{display:grid;place-items:center;min-height:130px;color:var(--green);background:radial-gradient(ellipse at 29% 15%,var(--card),transparent 90%),var(--soft);border-radius:16px}.noPic svg{width:32%;height:auto;max-height:140px;aspect-ratio:1;stroke-width:1.2}.recipeCard>a>div.noPic{border-radius:0;aspect-ratio:1.62}.recipehero>.noPic{height:340px}.thumb.noPic{min-height:0}.thumb.noPic svg{width:50%}
+.card .warn,.callout.warn{background:var(--warm);color:var(--warning)}
+.sectionLabel{margin-top:24px}.alignTop{align-items:flex-start}.tight{gap:6px}.offline{display:flex;width:fit-content;margin-bottom:20px}.undo{font-weight:bold;text-decoration:underline;padding:0 6px}
+.heart svg{fill:currentColor}details>summary{min-height:44px;cursor:pointer;line-height:1.4;padding:11px 0;font-weight:650;color:var(--green)}summary::marker{color:var(--accent)}
+.pre{white-space:pre-wrap}.frame{overflow:hidden;width:100%;margin:auto;border-radius:12px}.frame img{max-height:42vh;object-fit:contain}
+.search{display:flex;position:relative;align-items:center;min-width:min(100%,280px)}.search svg{position:absolute;left:16px;color:var(--muted)}.search input[type=search]{padding-left:48px}
+.stepEdit textarea{min-height:80px}.stack>label,.row>label{max-width:100%}.row>.btn{max-width:100%}
+progress{accent-color:var(--green);width:100%;height:12px}.cookText{font-size:clamp(1.7rem,2.4vw,2.3rem);line-height:1.25}.kitchen .btn{min-height:52px}
+.recipeCard a:focus-visible{outline-offset:-4px}.recipeCard:focus-within{box-shadow:0 0 0 3px var(--focus)}.fav:focus-visible{box-shadow:0 0 0 4px white}
+.card .line:last-child{border-bottom:0}.card>div>.line{border-bottom:1px solid var(--line)}
+.libraryGrid>div>.recipeCard{height:auto}.recipehero .meta:empty{display:none}.grow .step{gap:12px}#toast{pointer-events:none}#toast button{pointer-events:auto}
+@media(min-width:841px) and (max-width:1100px){.bar .nav svg{display:none}.bar .themeControl{display:none}}
+@media(max-width:840px){.bar .themeControl{display:none}.recipehero>.noPic{height:225px}}
+@media(max-width:680px){.logo{width:clamp(160px,48vw,198px)}.mobile .navlink{white-space:normal;overflow-wrap:anywhere;font-size:clamp(10px,0.69rem,15px)}.search{flex-basis:100%}.recipeCard>a>div.noPic{aspect-ratio:1.12}.row.alignTop>.grow{flex-basis:100%}.stock{gap:8px}.stock>.tileIcon{display:none}.thumb{width:50px;height:50px}.stack{gap:14px}.kitchen .btn{font-size:1rem}.row.tight{gap:5px}.actions{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:365px){.logo{width:44px}.logo img{height:34px}.recipeCard>a>div.noPic{aspect-ratio:1.8}.bar .row{gap:6px}}
+@media print{header,nav,footer,.btn,.iconbtn,.textlink,#toast{display:none!important}.wrap{width:100%}.card{break-inside:avoid}.recipehero img{max-height:200px}body{background:white;color:black}}
+
+
+.bar .logo{display:flex;align-items:center;gap:10px;width:auto;min-height:44px;color:var(--green);font:650 1.65rem/1.1 var(--heading);letter-spacing:-.04em}
+.bar .logo img{flex:none;width:38px;height:38px;aspect-ratio:auto}
+@media(max-width:1050px){.bar .logo{font-size:1.45rem}}
+@media(max-width:680px){.bar .logo{font-size:1.32rem;gap:7px}.bar .logo img{width:32px;height:32px}}
+@media(max-width:365px){.bar .logo span{display:none}.bar .logo{width:44px;justify-content:center}}
+
+/* The masthead must leave room for the three touch actions under text zoom. */
+.bar .logo{font-size:min(1.65rem,26px)}
+.bar .navlink{font-size:min(.9375rem,16px)}
+@media(max-width:1150px){.bar .navlink{font-size:min(.875rem,14px)}}
+@media(max-width:1050px){.bar .logo{font-size:min(1.45rem,23px)}}
+@media(max-width:680px){.bar .logo{font-size:min(1.32rem,22px)}}
+
+.cloudBanner{max-width:var(--content);margin:12px auto}

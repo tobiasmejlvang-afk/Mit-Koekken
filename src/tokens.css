@@ -1,0 +1,62 @@
+:root {
+  --basil: #153F33;
+  --paprika: #D65930;
+  --sage: #829B78;
+  --cream: #F5F0E7;
+  --graphite: #191C1A;
+  --champagne: #D8B77A;
+}
+:root {
+  --paper: #F9F7F1;
+  --card: #FFFEFB;
+  --ink: #192F27;
+  --muted: #59685E;
+  --line: #E0E2D9;
+  --green: #153F33;
+  --soft: #E5EDE0;
+  --accent: #AE3E1C;
+  --onGreen: #FFFFFF;
+  --onAccent: #FFFFFF;
+  --warning: #7E450E;
+  --warm: #F9E8CF;
+  --danger: #942F25;
+  --focus: #9C460A;
+  --field: #849087;
+}
+[data-theme="dark"] {
+  --paper: #141C19;
+  --card: #1D2924;
+  --ink: #FBF5EA;
+  --muted: #BDCBC1;
+  --line: #394B43;
+  --green: #B8DFB8;
+  --soft: #293F35;
+  --accent: #FFA17B;
+  --onGreen: #122B21;
+  --onAccent: #341D12;
+  --warning: #F5C68B;
+  --warm: #4C3523;
+  --danger: #FFA596;
+  --focus: #F4B758;
+  --field: #899A90;
+}
+:root {
+  --space-4: 4px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-20: 20px;
+  --space-24: 24px;
+  --space-32: 32px;
+  --space-40: 40px;
+  --space-48: 48px;
+  --space-64: 64px;
+  --radius-small: 10px;
+  --radius-medium: 16px;
+  --radius-large: 24px;
+  --radius-round: 999px;
+  --heading: 'Fraunces', Georgia, serif;
+  --body: 'DM Sans', 'Segoe UI', sans-serif;
+  --content: 1216px;
+  --touch: 44px;
+}

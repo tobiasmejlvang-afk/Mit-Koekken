@@ -1,0 +1,477 @@
+[
+  {
+    "name": "house",
+    "label": "Hjem",
+    "group": "Navigation"
+  },
+  {
+    "name": "book-open",
+    "label": "Kogebog",
+    "group": "Navigation"
+  },
+  {
+    "name": "refrigerator",
+    "label": "Køleskab",
+    "group": "Navigation"
+  },
+  {
+    "name": "calendar-days",
+    "label": "Madplan",
+    "group": "Navigation"
+  },
+  {
+    "name": "shopping-basket",
+    "label": "Indkøb",
+    "group": "Navigation"
+  },
+  {
+    "name": "settings",
+    "label": "Indstillinger",
+    "group": "Navigation"
+  },
+  {
+    "name": "chef-hat",
+    "label": "Køkkenchefen",
+    "group": "Navigation"
+  },
+  {
+    "name": "menu",
+    "label": "Menu",
+    "group": "Navigation"
+  },
+  {
+    "name": "arrow-right",
+    "label": "Frem",
+    "group": "Navigation"
+  },
+  {
+    "name": "arrow-left",
+    "label": "Tilbage",
+    "group": "Navigation"
+  },
+  {
+    "name": "chevron-right",
+    "label": "Næste",
+    "group": "Navigation"
+  },
+  {
+    "name": "chevron-left",
+    "label": "Forrige",
+    "group": "Navigation"
+  },
+  {
+    "name": "chevron-down",
+    "label": "Fold ud",
+    "group": "Navigation"
+  },
+  {
+    "name": "chevron-up",
+    "label": "Fold sammen",
+    "group": "Navigation"
+  },
+  {
+    "name": "move-right",
+    "label": "Gå videre",
+    "group": "Navigation"
+  },
+  {
+    "name": "arrow-up-right",
+    "label": "Åbn i nyt vindue",
+    "group": "Navigation"
+  },
+  {
+    "name": "search",
+    "label": "Søg",
+    "group": "Kogebog"
+  },
+  {
+    "name": "heart",
+    "label": "Favorit",
+    "group": "Kogebog"
+  },
+  {
+    "name": "bookmark",
+    "label": "Gem til senere",
+    "group": "Kogebog"
+  },
+  {
+    "name": "star",
+    "label": "Bedømmelse",
+    "group": "Kogebog"
+  },
+  {
+    "name": "sliders-horizontal",
+    "label": "Tilpas",
+    "group": "Kogebog"
+  },
+  {
+    "name": "filter",
+    "label": "Filtrér",
+    "group": "Kogebog"
+  },
+  {
+    "name": "layout-grid",
+    "label": "Gitter",
+    "group": "Kogebog"
+  },
+  {
+    "name": "list",
+    "label": "Liste",
+    "group": "Kogebog"
+  },
+  {
+    "name": "layers",
+    "label": "Samlinger",
+    "group": "Kogebog"
+  },
+  {
+    "name": "archive",
+    "label": "Arkiv",
+    "group": "Kogebog"
+  },
+  {
+    "name": "eye",
+    "label": "Vis",
+    "group": "Kogebog"
+  },
+  {
+    "name": "printer",
+    "label": "Udskriv",
+    "group": "Kogebog"
+  },
+  {
+    "name": "scan-line",
+    "label": "Scan",
+    "group": "Import og billeder"
+  },
+  {
+    "name": "scan-text",
+    "label": "Aflæs tekst",
+    "group": "Import og billeder"
+  },
+  {
+    "name": "camera",
+    "label": "Tag et billede",
+    "group": "Import og billeder"
+  },
+  {
+    "name": "image",
+    "label": "Billedgalleri",
+    "group": "Import og billeder"
+  },
+  {
+    "name": "file-text",
+    "label": "Dokument",
+    "group": "Import og billeder"
+  },
+  {
+    "name": "link",
+    "label": "Indsæt link",
+    "group": "Import og billeder"
+  },
+  {
+    "name": "mic",
+    "label": "Indtal",
+    "group": "Import og billeder"
+  },
+  {
+    "name": "rotate-cw",
+    "label": "Drej billedet",
+    "group": "Import og billeder"
+  },
+  {
+    "name": "zoom-in",
+    "label": "Zoom ind",
+    "group": "Import og billeder"
+  },
+  {
+    "name": "expand",
+    "label": "Fuld skærm",
+    "group": "Import og billeder"
+  },
+  {
+    "name": "upload",
+    "label": "Importér",
+    "group": "Import og billeder"
+  },
+  {
+    "name": "download",
+    "label": "Eksportér",
+    "group": "Import og billeder"
+  },
+  {
+    "name": "plus",
+    "label": "Tilføj",
+    "group": "Handlinger"
+  },
+  {
+    "name": "minus",
+    "label": "Træk fra",
+    "group": "Handlinger"
+  },
+  {
+    "name": "pencil",
+    "label": "Redigér",
+    "group": "Handlinger"
+  },
+  {
+    "name": "trash-2",
+    "label": "Slet",
+    "group": "Handlinger"
+  },
+  {
+    "name": "check",
+    "label": "Bekræft",
+    "group": "Handlinger"
+  },
+  {
+    "name": "x",
+    "label": "Luk",
+    "group": "Handlinger"
+  },
+  {
+    "name": "circle",
+    "label": "Ikke valgt",
+    "group": "Handlinger"
+  },
+  {
+    "name": "check-circle",
+    "label": "Valgt",
+    "group": "Handlinger"
+  },
+  {
+    "name": "undo-2",
+    "label": "Fortryd",
+    "group": "Handlinger"
+  },
+  {
+    "name": "grip-vertical",
+    "label": "Flyt",
+    "group": "Handlinger"
+  },
+  {
+    "name": "save",
+    "label": "Gem",
+    "group": "Handlinger"
+  },
+  {
+    "name": "share-2",
+    "label": "Del",
+    "group": "Handlinger"
+  },
+  {
+    "name": "send",
+    "label": "Send",
+    "group": "Handlinger"
+  },
+  {
+    "name": "ellipsis",
+    "label": "Flere handlinger",
+    "group": "Handlinger"
+  },
+  {
+    "name": "lock",
+    "label": "Lås",
+    "group": "Handlinger"
+  },
+  {
+    "name": "unlock",
+    "label": "Lås op",
+    "group": "Handlinger"
+  },
+  {
+    "name": "sparkles",
+    "label": "Forslag",
+    "group": "Handlinger"
+  },
+  {
+    "name": "wand-sparkles",
+    "label": "Tilpas med AI",
+    "group": "Handlinger"
+  },
+  {
+    "name": "clock",
+    "label": "Tilberedningstid",
+    "group": "Madlavning"
+  },
+  {
+    "name": "timer",
+    "label": "Minutur",
+    "group": "Madlavning"
+  },
+  {
+    "name": "users",
+    "label": "Portioner",
+    "group": "Madlavning"
+  },
+  {
+    "name": "flame",
+    "label": "Styrke",
+    "group": "Madlavning"
+  },
+  {
+    "name": "scale",
+    "label": "Vægt",
+    "group": "Madlavning"
+  },
+  {
+    "name": "cooking-pot",
+    "label": "Tilberedning",
+    "group": "Madlavning"
+  },
+  {
+    "name": "utensils",
+    "label": "Servering",
+    "group": "Madlavning"
+  },
+  {
+    "name": "play",
+    "label": "Start",
+    "group": "Madlavning"
+  },
+  {
+    "name": "pause",
+    "label": "Pause",
+    "group": "Madlavning"
+  },
+  {
+    "name": "volume-2",
+    "label": "Læs højt",
+    "group": "Madlavning"
+  },
+  {
+    "name": "volume-x",
+    "label": "Slå lyden fra",
+    "group": "Madlavning"
+  },
+  {
+    "name": "thermometer",
+    "label": "Temperatur",
+    "group": "Madlavning"
+  },
+  {
+    "name": "shopping-cart",
+    "label": "Læg på indkøbslisten",
+    "group": "Råvarer og indkøb"
+  },
+  {
+    "name": "carrot",
+    "label": "Grøntsager",
+    "group": "Råvarer og indkøb"
+  },
+  {
+    "name": "apple",
+    "label": "Frugt",
+    "group": "Råvarer og indkøb"
+  },
+  {
+    "name": "leaf",
+    "label": "Krydderurter",
+    "group": "Råvarer og indkøb"
+  },
+  {
+    "name": "salad",
+    "label": "Salat",
+    "group": "Råvarer og indkøb"
+  },
+  {
+    "name": "beef",
+    "label": "Kød",
+    "group": "Råvarer og indkøb"
+  },
+  {
+    "name": "fish",
+    "label": "Fisk",
+    "group": "Råvarer og indkøb"
+  },
+  {
+    "name": "milk",
+    "label": "Mejeriprodukter",
+    "group": "Råvarer og indkøb"
+  },
+  {
+    "name": "egg",
+    "label": "Æg",
+    "group": "Råvarer og indkøb"
+  },
+  {
+    "name": "wheat",
+    "label": "Korn og mel",
+    "group": "Råvarer og indkøb"
+  },
+  {
+    "name": "package",
+    "label": "Kolonialvarer",
+    "group": "Råvarer og indkøb"
+  },
+  {
+    "name": "soup",
+    "label": "Suppe",
+    "group": "Råvarer og indkøb"
+  },
+  {
+    "name": "coffee",
+    "label": "Drikkevarer",
+    "group": "Råvarer og indkøb"
+  },
+  {
+    "name": "snowflake",
+    "label": "Frostvarer",
+    "group": "Råvarer og indkøb"
+  },
+  {
+    "name": "moon",
+    "label": "Mørkt tema",
+    "group": "System"
+  },
+  {
+    "name": "sun",
+    "label": "Lyst tema",
+    "group": "System"
+  },
+  {
+    "name": "alert-circle",
+    "label": "Kræver opmærksomhed",
+    "group": "System"
+  },
+  {
+    "name": "info",
+    "label": "Information",
+    "group": "System"
+  },
+  {
+    "name": "refresh-cw",
+    "label": "Opdatér",
+    "group": "System"
+  },
+  {
+    "name": "wifi-off",
+    "label": "Offline",
+    "group": "System"
+  },
+  {
+    "name": "cloud",
+    "label": "Synkronisering",
+    "group": "System"
+  },
+  {
+    "name": "shield-check",
+    "label": "Databeskyttelse",
+    "group": "System"
+  },
+  {
+    "name": "smartphone",
+    "label": "Mobil",
+    "group": "System"
+  },
+  {
+    "name": "monitor",
+    "label": "Computer",
+    "group": "System"
+  },
+  {
+    "name": "tablet",
+    "label": "Tablet",
+    "group": "System"
+  }
+]

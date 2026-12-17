@@ -1,0 +1,290 @@
+[
+  {
+    "id": "home",
+    "title": "Mit køkken",
+    "nav": "home",
+    "parent": null,
+    "focus": "Dagens ret, hurtige genveje og inspiration",
+    "file": "01-home.png"
+  },
+  {
+    "id": "welcome",
+    "title": "Velkommen",
+    "nav": "home",
+    "parent": "home",
+    "focus": "Tom kogebog og introduktion til lokal lagring",
+    "file": "02-welcome.png"
+  },
+  {
+    "id": "cookbook",
+    "title": "Min kogebog",
+    "nav": "cookbook",
+    "parent": null,
+    "focus": "Søgning, hurtigfiltre og favoritter",
+    "file": "03-cookbook.png"
+  },
+  {
+    "id": "collections",
+    "title": "Mine samlinger",
+    "nav": "cookbook",
+    "parent": "cookbook",
+    "focus": "Tematiske samlinger og arkiv",
+    "file": "04-collections.png"
+  },
+  {
+    "id": "archive",
+    "title": "Arkiv",
+    "nav": "cookbook",
+    "parent": "collections",
+    "focus": "Gendannelse af arkiverede opskrifter",
+    "file": "05-archive.png"
+  },
+  {
+    "id": "recipe",
+    "title": "Opskrift",
+    "nav": "cookbook",
+    "parent": "cookbook",
+    "focus": "Billeder, portioner, råvarer og trin",
+    "file": "06-recipe.png"
+  },
+  {
+    "id": "gallery",
+    "title": "Billeder",
+    "nav": "cookbook",
+    "parent": "recipe",
+    "focus": "Forsidefoto, trinbilleder og tilføjelse",
+    "file": "07-gallery.png"
+  },
+  {
+    "id": "version",
+    "title": "Min version",
+    "nav": "cookbook",
+    "parent": "recipe",
+    "focus": "Gem egne ændringer ved siden af originalen",
+    "file": "08-version.png"
+  },
+  {
+    "id": "add",
+    "title": "Tilføj opskrift",
+    "nav": "cookbook",
+    "parent": "cookbook",
+    "focus": "Vælg mellem alle importveje og eget indhold",
+    "file": "09-add.png"
+  },
+  {
+    "id": "scan",
+    "title": "Scan opskrift",
+    "nav": "cookbook",
+    "parent": "add",
+    "focus": "Kameraramme, flere sider og alternativer",
+    "file": "10-scan.png"
+  },
+  {
+    "id": "file",
+    "title": "Billeder og PDF",
+    "nav": "cookbook",
+    "parent": "add",
+    "focus": "Valg og rækkefølge af filer før indlæsning",
+    "file": "11-file.png"
+  },
+  {
+    "id": "link",
+    "title": "Importér fra link",
+    "nav": "cookbook",
+    "parent": "add",
+    "focus": "Webadresse og alternativ ved blokeret adgang",
+    "file": "12-link.png"
+  },
+  {
+    "id": "text",
+    "title": "Indsæt tekst",
+    "nav": "cookbook",
+    "parent": "add",
+    "focus": "Opskrift fra en note eller besked",
+    "file": "13-text.png"
+  },
+  {
+    "id": "voice",
+    "title": "Indtal opskrift",
+    "nav": "cookbook",
+    "parent": "add",
+    "focus": "Diktering, samtykke og rettelse af tekst",
+    "file": "14-voice.png"
+  },
+  {
+    "id": "review",
+    "title": "Gennemgå scanning",
+    "nav": "cookbook",
+    "parent": "scan",
+    "focus": "Kilde og tvivlsomme aflæsninger ved siden af hinanden",
+    "file": "15-review.png"
+  },
+  {
+    "id": "editor",
+    "title": "Redigér opskrift",
+    "nav": "cookbook",
+    "parent": "recipe",
+    "focus": "Titel, tid, portioner, ingredienser, trin og foto",
+    "file": "16-editor.png"
+  },
+  {
+    "id": "new",
+    "title": "Skriv en opskrift",
+    "nav": "cookbook",
+    "parent": "add",
+    "focus": "Oprettelse fra bunden og kladde",
+    "file": "17-new.png"
+  },
+  {
+    "id": "assistant",
+    "title": "Køkkenchefen",
+    "nav": "home",
+    "parent": "home",
+    "focus": "Foreslå og tilpas en ny ret",
+    "file": "18-assistant.png"
+  },
+  {
+    "id": "fridge",
+    "title": "Mit køleskab",
+    "nav": "fridge",
+    "parent": null,
+    "focus": "Lager, placering og brug først",
+    "file": "19-fridge.png"
+  },
+  {
+    "id": "fridgeScan",
+    "title": "Scan køleskab",
+    "nav": "fridge",
+    "parent": "fridge",
+    "focus": "Flere vinkler og manuel indtastning",
+    "file": "20-fridgeScan.png"
+  },
+  {
+    "id": "confirm",
+    "title": "Bekræft råvarer",
+    "nav": "fridge",
+    "parent": "fridgeScan",
+    "focus": "Kontrol af dubletter, mængde og dato",
+    "file": "21-confirm.png"
+  },
+  {
+    "id": "ingredient",
+    "title": "Råvare",
+    "nav": "fridge",
+    "parent": "fridge",
+    "focus": "Redigering af mængde og opbevaring",
+    "file": "22-ingredient.png"
+  },
+  {
+    "id": "matches",
+    "title": "Hvad kan jeg lave?",
+    "nav": "fridge",
+    "parent": "fridge",
+    "focus": "Retter efter mangler, tid og brug først",
+    "file": "23-matches.png"
+  },
+  {
+    "id": "plan",
+    "title": "Min madplan",
+    "nav": "plan",
+    "parent": null,
+    "focus": "Ugevisning, lås og byt retter",
+    "file": "24-plan.png"
+  },
+  {
+    "id": "domino",
+    "title": "Køleskabsdomino",
+    "nav": "plan",
+    "parent": "plan",
+    "focus": "To retter med samme råvarer og valg af prioritet",
+    "file": "25-domino.png"
+  },
+  {
+    "id": "list",
+    "title": "Indkøbsliste",
+    "nav": "list",
+    "parent": null,
+    "focus": "Afdelinger, markering, manuelle varer og usikkert lager",
+    "file": "26-list.png"
+  },
+  {
+    "id": "amount",
+    "title": "Hvorfor denne mængde?",
+    "nav": "list",
+    "parent": "list",
+    "focus": "Bidrag pr. opskrift og lagerfradrag",
+    "file": "27-amount.png"
+  },
+  {
+    "id": "cook",
+    "title": "Madlavning",
+    "nav": "cookbook",
+    "parent": "recipe",
+    "focus": "Stor trinvis visning, oplæsning og timere",
+    "file": "28-cook.png"
+  },
+  {
+    "id": "finish",
+    "title": "Så er der mad!",
+    "nav": "cookbook",
+    "parent": "cook",
+    "focus": "Bekræft forbrug, rester, foto og smagsnote",
+    "file": "29-finish.png"
+  },
+  {
+    "id": "settings",
+    "title": "Indstillinger",
+    "nav": "home",
+    "parent": "home",
+    "focus": "Tema, personlige valg, data og hjælp",
+    "file": "30-settings.png"
+  },
+  {
+    "id": "taste",
+    "title": "Mit Smags-DNA",
+    "nav": "home",
+    "parent": "settings",
+    "focus": "Præferencer, redigering og nulstilling",
+    "file": "31-taste.png"
+  },
+  {
+    "id": "automation",
+    "title": "Automatik",
+    "nav": "home",
+    "parent": "settings",
+    "focus": "Automatisk, Spørg mig og Manuel pr. funktion",
+    "file": "32-automation.png"
+  },
+  {
+    "id": "connection",
+    "title": "Forbindelser",
+    "nav": "home",
+    "parent": "settings",
+    "focus": "AI, synkronisering og adgang",
+    "file": "33-connection.png"
+  },
+  {
+    "id": "backup",
+    "title": "Data og backup",
+    "nav": "home",
+    "parent": "settings",
+    "focus": "Sikkerhedskopier, eksport og gendannelse",
+    "file": "34-backup.png"
+  },
+  {
+    "id": "states",
+    "title": "Når noget driller",
+    "nav": "home",
+    "parent": "settings",
+    "focus": "Offline, afvist adgang, dublet, fejl, tom og indlæsning",
+    "file": "35-states.png"
+  },
+  {
+    "id": "design",
+    "title": "Designsystem",
+    "nav": "home",
+    "parent": "home",
+    "focus": "Logo, farver, typografi, komponenter og hele ikonbiblioteket",
+    "file": "36-design.png"
+  }
+]

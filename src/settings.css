@@ -1,0 +1,13 @@
+.settings-link.line{width:100%;padding-block:18px}
+.settings-link.line:hover{color:var(--green);background:var(--paper)}
+.settings-link span:not(.tileIcon),.settings-tick span{flex:1}
+.settings-link small,.settings-tick small,.settings-explain{display:block;margin-top:3px}
+.settings-explain{margin-bottom:10px}
+.settings-options{display:flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:16px;background:var(--paper);padding:4px;gap:4px}
+.settings-options button{flex:1 1 max-content;padding:6px 8px;min-height:44px;text-align:center;border-radius:12px;font-weight:600;font-size:14px}
+.settings-options button:hover{background:var(--soft)}
+.settings-options button[aria-pressed=true]{background:var(--green);color:var(--onGreen);font-weight:700}
+.settings-note{font-style:italic;line-height:1.45;white-space:pre-wrap;font-size:21px;border-left:3px solid var(--accent);padding-left:16px;max-height:40vh;overflow:auto}
+.taste-scale{min-height:44px;cursor:pointer;margin:0}
+.sync-difference{background:var(--paper);border-radius:12px;padding:12px}
+.sync-difference p{white-space:pre-wrap}
