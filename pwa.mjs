@@ -5,8 +5,8 @@ if(pages)process.chdir('docs');else process.chdir('dist')
 const {name}=JSON.parse(read('../brand.json'))
 const manifest={name,short_name:name,lang:"da",id:base,start_url:base,scope:base,display:"standalone",theme_color:"#153F33",background_color:"#F9F7F1",icons:[192,512,'maskable-512'].map(x=>({src:base+'brand/app-icon-'+x+'.png',sizes:(Number(x)||512)+'x'+(Number(x)||512),type:'image/png',purpose:typeof x==='string'?'maskable':'any'}))}
 write('manifest.webmanifest',JSON.stringify(manifest))
-const list=readdirSync('.',{recursive:true,withFileTypes:true}).filter(x=>x.isFile()&& x.name!=='sw.js'&&!/\.(md|txt)$/i.test(x.name)).map(x=>[x.parentPath.replaceAll('\\','/').replace(/^\.\/?/,''),x.name].filter(Boolean).join('/'))
-const hash=createHash('sha256')
+const list=readdirSync('.',{recursive:true,withFileTypes:true}).filter(x=>x.isFile()&& x.name!=='sw.js'&&x.name!=='.nojekyll'&&!/\.(md|txt)$/i.test(x.name)).map(x=>[x.parentPath.replaceAll('\\','/').replace(/^\.\/?/,''),x.name].filter(Boolean).join('/'))
+const hash=createHash('sha256').update('offline-2:'+base)
 for(const x of list)hash.update(x).update(read(x))
 if(pages)write('.nojekyll','')
 write('sw.js',"const key='mit-koekken-"+hash.digest('hex').slice(0,20)+"',files="+JSON.stringify(list.map(x=>base+x))+`;
@@ -16,7 +16,8 @@ self.addEventListener('message',e=>{if(e.data==='update')self.skipWaiting()})
 self.addEventListener('fetch',e=>{
  const u=new URL(e.request.url)
  if(u.origin!==location.origin||e.request.method!=='GET'||u.pathname==='/adgang'||u.pathname.startsWith('/api/'))return
- e.respondWith(caches.open(key).then(async c=>await c.match(e.request.mode==='navigate'?new URL('index.html',self.registration.scope).href:e.request,{ignoreSearch:true})||fetch(e.request)))
+ e.respondWith(caches.open(key).then(async c=>await c.match(e.request.mode==='navigate'?new URL('index.html',self.registration.scope).href:e.request,{ignoreSearch:true,ignoreVary:true})||fetch(e.request)))
 })
 `)
+
 
