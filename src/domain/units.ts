@@ -62,6 +62,15 @@ export function fmt(amount:number|null,unit=''):string {
   return (numbers.format(n)+' '+measure).trim()
 }
 
+/** Both ends of a range must share the same displayed unit. */
+export function rangeLabel(from:number|null,to:number|undefined,unit:string) {
+  if(from===null)return unit
+  if(to===undefined)return fmt(from,unit)
+  const u=cleanUnit(unit)
+  if(to>=1000 && (u==='g'||u==='ml'))return fmt(from/1000)+'–'+fmt(to/1000,u==='g'?'kg':'l')
+  return fmt(from)+'–'+fmt(to,unit)
+}
+
 const names = new Map<string,string>()
 function synonym(base:string,...forms:string[]) {
   for(const name of forms) names.set(name,base)

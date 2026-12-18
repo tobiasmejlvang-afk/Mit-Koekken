@@ -24,8 +24,19 @@ const products = [
 const aliases=new Map<string,string>(products.map(name=>[name,name]))
 for(const [name,words] of Object.entries(foods)) for(const word of words.split('|')) aliases.set(word,name)
 const labels=new RegExp('(?<![\\p{L}])('+[...aliases.keys()].sort((a,b)=>b.length-a.length).join('|')+')(?![\\p{L}])','gu')
-const units=/(\d{1,5}(?:[.,]\d{1,3})?)\s*(kg|g|ml|cl|dl|l|liter|gram|stk|styk)(?![\p{L}])/iu
+const units=/(?<![\d.,])(\d{1,3}(?:\.\d{3})+(?:,\d{1,3})?|\d{1,6}(?:[.,]\d{1,3})?)\s*(kg|g|ml|cl|dl|l|liter|gram|stk|styk)(?![\p{L}])/iu
 export type Finding={name:string,pack:number|null,unit:string,sources:number[],raw:string[]}
+
+// Keep editable amounts free of grouping. Parse Danish grouped values from pasted text
+// and labels explicitly, without accepting JS exponent or hexadecimal notation.
+export const quantityText=(n:number|null)=>n===null?'':String(n).replace('.',',')
+export function quantityValue(text:string):number|null {
+  const raw=text.trim()
+  if(!raw)return null
+  if(/^[1-9]\d{0,2}(?:\.\d{3})+(?:,\d+)?$/.test(raw))return Number(raw.replaceAll('.','').replace(',','.'))
+  if(!/^(?:\d+(?:[.,]\d+)?|[.,]\d+)$/.test(raw))return NaN
+  return Number(raw.replace(',','.'))
+}
 
 export const normalized=(s:string)=>s.toLocaleLowerCase('da-DK').trim().replace(/\s+/g,' ')
 export function collectLabels(texts:string[],model=false):Finding[] {
@@ -35,13 +46,13 @@ export function collectLabels(texts:string[],model=false):Finding[] {
     lines.forEach((line,i)=>{
       const matches=[...line.matchAll(labels)].map(m=>aliases.get(m[1])!)
       if(model) {
-        const name=line.replace(/^(?:[-*•]|\d{1,2}[).])\s*/,'').replace(units,'').replace(/^[ .,·:–-]+|[ .,:–-]+$/g,'')
+        const name=line.replace(/^(?:[-*•]\s*|\d{1,2}[).]\s+)/,'').replace(units,'').replace(/^[ .,·:–-]+|[ .,:–-]+$/g,'')
         if(!name || name.length>65 || !/\p{L}/u.test(name)) return
         matches.splice(0,matches.length,aliases.get(name)??name)
       }
       const next=lines[i+1]||''
       const pack=matches.length===1 ? (line.match(units) || (!next.replace(units,'').replace(/[ .]/g,'') && next.match(units))) : null
-      const amount=pack?Number(pack[1].replace(',','.'))||null:null
+      const amount=pack?quantityValue(pack[1])||null:null
       const unit=pack?pack[2].replace('liter','l').replace('gram','g').replace('styk','stk'):''
       for(const name of matches){
         const prev=found.find(f=>f.name===name)

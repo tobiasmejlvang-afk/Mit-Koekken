@@ -2,9 +2,10 @@ import {createContext,useContext,useEffect,useRef,useState} from 'react'
 import type {ReactNode} from 'react'
 import type {Data,Recipe,Ingredient} from './types'
 import {fmt} from './domain'
+import {rangeLabel} from './domain/units'
 export const Kitchen=createContext<{
  d:Data,page:string,id:string,go:(page:string,id?:string)=>void,back:(fallback:string,id?:string)=>void,
- put:(changes:Partial<Data>,message?:string,reason?:string,extra?:Data)=>Promise<boolean>,
+ put:(changes:Partial<Data>,message?:string,reason?:string,extra?:Data,onStored?:(saved:Data)=>void)=>Promise<boolean>,
  toast:(s:string)=>void,edit:(r:Recipe)=>void,save:(r:Recipe,msg?:string)=>void,undo:()=>void,canUndo:boolean
 }>(null!)
 export const useKitchen=()=>useContext(Kitchen)
@@ -39,7 +40,7 @@ export const today=(date=new Date())=>new Date(date.getTime()-date.getTimezoneOf
 export const stamp=(n:number)=>new Date(n).toLocaleString('da-DK',{dateStyle:'short',timeStyle:'short'})
 export function Pic({r,cls='',big=false}:{r:Recipe,cls?:string,big?:boolean}){const p=r.photos[0];return p?<img src={asset(big?p.src:p.thumb)} className={cls} alt={r.title}/>:<div role="img" aria-label="Uden foto" className={'noPic '+cls}><Icon name="cooking-pot" size={60}/></div>}
 export function Meta({r}:{r:Recipe}){return <div className="meta">{r.minutes!=null&&<span><Icon name="clock" size={17}/>{r.minutes} min.</span>}{r.servings&&<span><Icon name="users" size={17}/>{r.servings} pers.</span>}{r.difficulty&&<span>{r.difficulty}</span>}{r.demo&&<span>Eksempel</span>}</div>}
-export function amount(i:Ingredient){if(i.pack)return fmt(i.amount,i.unit)+' à '+fmt(i.pack,i.packUnit);return i.max!=null?fmt(i.amount)+'–'+fmt(i.max,i.unit):i.amount==null?i.unit:fmt(i.amount,i.unit)}
+export function amount(i:Ingredient){return rangeLabel(i.amount,i.max,i.unit)+(i.pack?' à '+fmt(i.pack,i.packUnit):'')}
 export function Ingredients({list}:{list:Ingredient[]}){return <>{list.map((i,k)=><div key={k}>{i.group&&i.group!==list[k-1]?.group&&<h3 className="sectionLabel">{i.group}</h3>}<div className="line"><span>{i.name}{i.note&&<small> · {i.note}</small>}</span><b>{amount(i)}</b></div></div>)}</>}
 export function swap<T>(list:T[],i:number,j:number){const a=[...list];[a[i],a[j]]=[a[j],a[i]];return a}
 export function upsert<T extends {id:string}>(list:T[],item:T){return list.some(x=>x.id===item.id)?list.map(x=>x.id===item.id?item:x):[item,...list]}

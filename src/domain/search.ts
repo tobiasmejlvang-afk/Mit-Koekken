@@ -1,5 +1,6 @@
 import type { Recipe } from '../types.ts'
 import { foodKey, lower, upperFirst } from './units.ts'
+import { numberValue } from './parse.ts'
 
 function ingredients(r:Recipe) {
   return r.ingredients.map(i=>lower(i.name)).join(' ')
@@ -30,9 +31,11 @@ export function suggestTags(r:Recipe):string[] {
 export function filters(text:string):string[] {
   const selected:string[]=[]
   const terms=lower(text).replace(/\b(?:min\.?|minutter|minut)\b/g,'min')
-    .replace(/\b(under|mindre end|på|maks\.?|max\.?|højst|op til|inden for)\s*(\d+)\s*(min|t|timer?|h)?/gi,
-      (_,op:string,n:string,u?:string)=>{
-        selected.push((op==='under'||op==='mindre end'?'Under':'Højst')+' '+(Number(n)*(u&&/^[th]/.test(u)?60:1))+' min')
+    .replace(/(?:^|\s)(\d*½|\d+(?:[.,]\d+)?|en|to|halvanden)\s*(?:timer?|t|h)\b\.?(?:\s*(?:og\s*)?(\d+)\s*min\b)?/g,
+      (_,hours:string,minutes?:string)=>' '+Math.round((numberValue(hours)??0)*60+Number(minutes||0))+' min')
+    .replace(/\b(under|mindre end|på|maks\.?|max\.?|højst|op til|inden for)\s*(\d+)\s*(min\b)?/gi,
+      (_,op:string,n:string)=>{
+        selected.push((op==='under'||op==='mindre end'?'Under':'Højst')+' '+Number(n)+' min')
         return ' '
       })
     .replace(/(\d+)\s*min\b/g,(_,n:string)=>{selected.push('Højst '+n+' min');return ' '})

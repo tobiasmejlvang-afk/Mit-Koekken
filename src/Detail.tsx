@@ -22,6 +22,9 @@ export function Detail({r,mealId}:{r:Recipe,mealId:string}){
  const {d,go,put,back,edit}=useKitchen()
  const meal=d.meals.find(x=>x.id===mealId&&!x.done&&x.recipeId===r.id)||d.meals.find(x=>!x.date&&!x.done&&x.recipeId===r.id)
  const [n,set]=useState(meal?.servings||r.servings||1),[confirm,ask]=useState(false)
+ const active=!!meal && d.cook?.mealId===meal.id
+ const hidden=!!meal?.date && d.mode['Indkøb']==='Manuel' && d.mode.planList!=='yes'
+ const unchanged=!!meal && (n===meal.servings || meal.locked || active)
  const versions=d.recipes.filter(x=>(x.originalId||x.id)===(r.originalId||r.id)&&x.id!==r.id)
  function start(){
  if(d.cook)return go('cook')
@@ -29,15 +32,19 @@ export function Detail({r,mealId}:{r:Recipe,mealId:string}){
  go('cook')
  }
  function add(){
- put({meals:upsert(d.meals,{...meal,id:meal?.id||uid(),recipeId:r.id,date:meal?.date||'',servings:n})},'Indkøbslisten er opdateret');go('list')
+ if(!unchanged || hidden)put({
+   ...(!unchanged?{meals:upsert(d.meals,{...meal,id:meal?.id||uid(),recipeId:r.id,date:meal?.date||'',servings:n})}:{}),
+   ...(hidden?{mode:{...d.mode,planList:'yes'}}:{})
+ },'Indkøbslisten er opdateret')
+ go('list')
  }
  function copy(){edit({...r,id:uid(),demo:false,archived:false,originalId:undefined,title:r.title+' · Kopi'})}
  return <><div className="between cardhead"><button className="textlink" onClick={()=>back('cookbook')}><Icon name="chevron-left"/>Tilbage</button><div className="row tight">
  <B icon="image" to="gallery" id={r.id}>Billeder</B><B icon="pencil" on={()=>edit(r)}>Redigér</B><B icon="heart" title={r.favorite?'Fjern favorit':'Tilføj favorit'} c={r.favorite?'soft heart':'outline'} on={()=>put({recipes:upsert(d.recipes,{...r,favorite:!r.favorite})})}/></div></div>
  <div className="recipehero"><Pic r={r} big/><div className="stack"><div className="row tight">{r.archived&&<span className="pill warn">Arkiveret</span>}{r.tags.map((t,i)=><span className="pill" key={i}>{t}</span>)}{r.taste&&!r.tags.includes(r.taste)&&<span className="pill">{r.taste}</span>}</div><h1>{r.title}</h1><Meta r={{...r,servings:null}}/>
- {r.servings?<div className="row">{meal?.locked?<span className="pill">Låst · {n} personer</span>:<Count value={n} set={set}/>}<B icon="pencil" c="bare" to="version" id={r.id}>Min version</B></div>:<div className="callout warn">Angiv grundantal for at skalere retten. <B on={()=>edit(r)}>Angiv personer</B></div>}
+ {r.servings?<div className="row">{meal?.locked||active?<span className="pill">{active?'I gang':'Låst'} · {n} personer</span>:<Count value={n} set={set}/>}<B icon="pencil" c="bare" to="version" id={r.id}>Min version</B></div>:<div className="callout warn">Angiv grundantal for at skalere retten. <B on={()=>edit(r)}>Angiv personer</B></div>}
  <div className="row">{r.steps.length?<B icon="play" c="primary" on={start}>{d.cook?'Fortsæt aktiv madlavning':'Start madlavning'}</B>:<B on={()=>edit(r)}>Tilføj trin</B>}
- {!!r.servings&&!!r.ingredients.length&&<B icon="shopping-basket" on={()=>meal?.locked?go('list'):add()}>{meal&&n===meal.servings?'Se indkøbsliste':meal?'Opdatér listen':'På listen'}</B>}</div>
+ {!!r.servings&&!!r.ingredients.length&&<B icon="shopping-basket" on={add}>{hidden?'Medtag madplanen på listen':unchanged?'Se indkøbsliste':meal?'Opdatér listen':'På listen'}</B>}</div>
  {!!versions.length&&<div className="row"><small>Andre versioner</small>{versions.map(x=><B key={x.id} to="recipe" id={x.id}>{x.originalId?x.title:'Original'}</B>)}</div>}
  </div></div>
  <div className="half"><Box title="Ingredienser" tools={<span className="pill">{r.servings?n+' personer':'Grundopskrift'}</span>}><Ingredients list={scale(r,n)}/>{!r.ingredients.length&&<B on={()=>edit(r)}>Tilføj ingrediens</B>}</Box>
@@ -51,10 +58,11 @@ export function Version({r}:{r:Recipe}){
  const [text,type]=useState(()=>sessionStorage.getItem('change-'+r.id)||''),[carry,toggle]=useState(true),[review,show]=useState('')
  const v=adjust(r,mode==='Automatisk'?text:review)
  const changes=v.ingredients.map((x,i)=>({x,i})).filter(({x,i})=>amount(x)!==amount(r.ingredients[i]))
- const has=d.meals.some(m=>m.recipeId===r.id&&!m.locked&&!m.done)
+ const movable=(m:typeof d.meals[number])=>m.recipeId===r.id&&!m.locked&&!m.done&&m.id!==d.cook?.mealId
+ const has=d.meals.some(movable)
  function commit(){
  sessionStorage.removeItem('change-'+r.id);const item={...v,notes:[...new Set([r.notes,text].filter(Boolean))].join('\n')}
- put({recipes:[item,...d.recipes],meals:carry?d.meals.map(m=>m.recipeId===r.id&&!m.locked&&!m.done?{...m,recipeId:item.id}:m):d.meals},'Din version er gemt')
+ put({recipes:[item,...d.recipes],meals:carry?d.meals.map(m=>movable(m)?{...m,recipeId:item.id}:m):d.meals},'Din version er gemt')
  go('recipe',item.id)
  }
  return <><Head title="Min version" parent="recipe" rid={r.id}/><div className="half"><div className="stack"><Pic r={r} cls="largePic" big/><h2>{r.title}</h2>
@@ -73,7 +81,7 @@ export function Assistant(){
  const {d,edit,go}=useKitchen(),[text,type]=useState(''),[q,search]=useState(''),[problem,say]=useState(''),[busy,wait]=useState(false)
  const mode=d.mode['Køkkenchefen']||'Spørg mig'
  const query=mode==='Automatisk'?text:q
- const terms=filters(query.replace(/til (?:to|tre|fire|\d+)(?: personer)?/gi,''))
+ const terms=filters(query.replace(/\btil (?:to|tre|fire|\d+)(?: personer)?(?=\s|[,.]|$)/gi,''))
  const hits=d.recipes.filter(r=>!r.archived&&matches(r,terms)).sort((a,b)=>Number(!!a.demo)-Number(!!b.demo))
  const preset=mode==='Manuel'?{}:d.preferences
  const local=query.trim()?idea(query,preset):null

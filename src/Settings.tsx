@@ -204,7 +204,7 @@ function Backup() {
             <Icon name="archive"/>
           </button>)}
         </Box>
-        <Box title="På flere enheder"><div className="stack"><p>Du kan flytte en fil til en anden enhed eller bruge din egen server.</p>
+        <Box title="På flere enheder"><div className="stack"><p>Brug samme private køkkenkode på dine enheder for at synkronisere automatisk. Du kan også overføre en backupfil.</p>
           <div><B to="connection" icon="cloud">Forbindelser</B></div></div></Box>
       </div>
     </div>

@@ -37,7 +37,7 @@ function App({start}:{start:Data}){
  history.pushState({prev:page},'',hash); show(route());window.scrollTo(0,0)
  }
  function back(p:string,k=''){if(history.state?.prev)history.back();else go(p,k)}
- async function put(changes:Partial<Data>,message='',reason='',extra?:Data){
+ async function put(changes:Partial<Data>,message='',reason='',extra?:Data,onStored?:(saved:Data)=>void){
  const old=latest.current,updated=Math.max(Date.now(),old.updated+1)
  const next={...old,...changes,updated},key=++seq.current
  if(message&&!reason)setUndo(old);else if(!message)setUndo(undefined)
@@ -48,6 +48,7 @@ function App({start}:{start:Data}){
  if(reason)setUndo(undefined)
  latest.current=next;set(next);setSaving(true)
  try{await persist(next,reason,extra)
+ onStored?.(next)
  if(key===seq.current){setSaving(false);fail('');if(message)toast(message)}
  return true
  }catch(e){if(key===seq.current){if(reason){latest.current=old;set(old)}setSaving(false);fail((e as Error).message)}return false}

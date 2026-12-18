@@ -1,7 +1,7 @@
 import {CloudPanel} from './Cloud'
 import {api,pages} from './api'
 import { useEffect, useRef, useState } from 'react'
-import { B, Box, Head, Modal, stamp, useKitchen } from './ui'
+import { asset, B, Box, Head, Modal, stamp, useKitchen } from './ui'
 import { download, validate } from './store'
 import type { Data, Recipe } from './types'
 
@@ -35,7 +35,7 @@ function DiffRecipes({local,remote}:{local:Recipe[],remote:Recipe[]}) {
         <details><summary>Vis indhold</summary>
           {r.ingredients.map((ing,j)=><p key={j}>{[ing.amount,ing.unit,ing.name,ing.note].join(' ')}</p>)}
           {r.steps.map((s,j)=><p key={j}>{j+1}. {s.text}</p>)}
-          {r.photos.map(photo=><img key={photo.id} className="thumb" src={photo.thumb} alt={r.title}/>)}
+          {r.photos.map(photo=><img key={photo.id} className="thumb" src={asset(photo.thumb)} alt={r.title}/>)}
         </details>
       </div>)}</div>}
     </article>
@@ -161,8 +161,8 @@ export default function Connection(){
     <Head title="Forbindelser" parent="settings"/>
     <div className="split">
       <div className="stack">
-        <CloudPanel differences={other=><Differences other={other}/>}/>{!pages&&<Box title="Kogebog på flere enheder"><div className="stack">
-          <div className="between"><strong>Synkronisering</strong>
+        <CloudPanel differences={other=><Differences other={other}/>}/>{!pages&&<Box title="Manuel synkronisering"><div className="stack">
+          <div className="between"><strong>Egen server</strong>
             <span className={'pill '+(!status?.sync?'warn':'')}>{status?.sync?'Manuel':'Lokal lagring'}</span>
           </div>
           {status?.sync?<>
@@ -171,7 +171,7 @@ export default function Connection(){
             <div className="row"><B c="primary" icon="cloud" disabled={!secret.trim()||!!busy} on={compare}>Sammenlign kopier</B>
               {secret&&<B c="bare" on={()=>{setSecret('');setRemote(undefined);setError('')}}>Fjern nøgle</B>}
             </div>
-          </>:<p>{status?'Synkronisering er slået fra. Sæt BK_SYNC_TOKEN på serveren, eller flyt en backupfil til din anden enhed.':'Du arbejder lokalt. Start appens server for at bruge tjenesterne.'}</p>}
+          </>:<p>{status?'Den valgfrie lokale server bruger BK_SYNC_TOKEN. Den er uafhængig af automatisk synkronisering med Supabase.':'Start appens lokale server for at bruge denne mulighed.'}</p>}
           <small>Seneste synkronisering · {last?stamp(last):'Aldrig'}</small>
           {message&&<div role="status" className="callout">{message}</div>}
           {!remote&&alert}

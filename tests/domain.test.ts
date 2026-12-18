@@ -1,6 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {blank,uid,emptyStock} from '../src/types.ts'
+import {rangeLabel} from '../src/domain/units.ts'
 import type {Data,Recipe,Cook,Stock,Meal} from '../src/types.ts'
 import {adjust,consume,department,domino,filters,firstMatch,fmt,idea,matches,needs,parseIngredient,parseRecipe,priorities,rank,scale,share,suggestTags} from '../src/domain.ts'
 
@@ -182,4 +183,54 @@ test('Lokal idé bruger udtrykkeligt ønske om cremet mad og respekterer uden fl
  assert.ok(idea('Kylling til to',{Konsistens:5}).ingredients.some(i=>i.name==='fløde'))
  assert.ok(!idea('Kylling til to uden fløde',{Konsistens:5}).ingredients.some(i=>i.name==='fløde'))
  assert.equal(parseIngredient('1l mælk').amount,1)
+})
+
+test('Mine tilpasninger holder løg, hvidløg, peber og peberfrugt adskilt',()=>{
+ const r=recipe('1 løg','1 fed hvidløg','2 g peber','1 peberfrugt','2 tomater')
+ const v=adjust(r,'Tredobbelt hvidløg og dobbelt peberfrugt og halver tomaterne')
+ assert.deepEqual(v.ingredients.map(i=>i.amount),[1,3,2,2,1])
+ assert.deepEqual(r.ingredients.map(i=>i.amount),[1,1,2,1,2])
+})
+test('Søgetid kan angives i timer, hele minutter eller begge dele',()=>{
+ assert.deepEqual(filters('pasta under 1 time'),['Under 60 min','Pasta'])
+ assert.deepEqual(filters('maks. 1 time og 20 minutter'),['Højst 80 min'])
+ assert.deepEqual(filters('1½ timer'),['Højst 90 min'])
+ assert.deepEqual(filters('under ½ time'),['Under 30 min'])
+ assert.equal(matches({...recipe('200 g pasta'),minutes:60},filters('under 1 time')),false)
+})
+test('Navn med ca- bevares, og cirka-mængder læses stadig',()=>{
+ assert.equal(parseIngredient('cashewnødder efter smag').name,'cashewnødder')
+ assert.equal(parseIngredient('ca.250 g mel').amount,250)
+})
+test('Et interval bruger samme enhed før og efter omregning til kg eller liter',()=>{
+ assert.equal(rangeLabel(500,1500,'g'),'0,5–1,5 kg')
+ assert.equal(rangeLabel(1500,2000,'ml'),'1,5–2 l')
+ assert.equal(rangeLabel(2,3,'fed'),'2–3 fed')
+ assert.equal(rangeLabel(250,undefined,'g'),'250 g')
+})
+test('Afslutning bruger kun krydserne fra det færdige måltid og bevarer egne varer',()=>{
+ const r=recipe('250 g mel','salt efter smag')
+ const meals=[plate(r),plate(r)]
+ const d=data([r],meals,[])
+ d.manual=[{id:uid(),name:'kaffe',checked:true}]
+ for(const n of needs([r],meals,[])) d.checks[n.key]=n.amount??0
+ const cook:Cook={id:uid(),recipe:r,servings:2,step:0,timers:[],mealId:meals[0].id}
+ const one=consume(d,cook)
+ assert.equal(one.checks['mel|g'],250)
+ assert.equal(d.checks['mel|g'],500)
+ assert.equal(Object.keys(one.checks).length,2)
+ const both=consume(one,{...cook,id:uid(),mealId:meals[1].id})
+ assert.deepEqual(both.checks,{})
+ assert.deepEqual(both.manual,d.manual)
+})
+test('En bekræftelse af køb og en bekræftelse af lagerforbrug er separate',()=>{
+ const r=recipe('250 g mel'),meals=[plate(r),plate(r)],d=data([r],meals,[item('mel',100,'g')])
+ d.checks={'mel|g':400}
+ const c:Cook={id:uid(),recipe:r,servings:2,step:0,timers:[],mealId:meals[0].id}
+ const actual=consume(d,c,true),skipped=consume(d,c,false)
+ assert.equal(actual.stock[0].amount,0)
+ assert.equal(skipped.stock[0].amount,100)
+ assert.equal(actual.checks['mel|g'],250)
+ assert.equal(skipped.checks['mel|g'],150)
+ assert.equal(consume({...d,checks:{'mel|g':250}},c,true).checks['mel|g'],100)
 })

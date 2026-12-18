@@ -1,4 +1,4 @@
-# Mit Køkken
+# Mit Køkken · 1.0.1
 
 [Åbn Mit Køkken](https://tobiasmejlvang-afk.github.io/Mit-Koekken/)
 
@@ -26,9 +26,16 @@ Den lokale server kan også bruges fra tablet og telefon via privat HTTPS. Se [s
 
 Alt gemmes som udgangspunkt på denne enhed i IndexedDB. I **Indstillinger → Data og backup** kan du eksportere en samlet, ukrypteret JSON-fil med fotos, lager, indkøb, opskrifter, kladder, indstillinger og timere. Gem filen privat. Ved gendannelse viser appen først indholdets omfang. Den kontrollerer formatet og gemmer en kopi før overskrivning. De fem seneste lokale kopier kan også gå tabt, hvis browserdata slettes. Tag en separat filkopi regelmæssigt.
 
-**Automatisk synkronisering** kræver et tilsluttet Supabase-projekt og en privat køkkenkode. Gå til **Indstillinger → Forbindelser og privatliv** og brug samme kode på de enheder, der skal dele kogebogen. Hvis du ser beskeden om manglende opsætning, kan den udgave endnu kun bruges lokalt eller med filoverførsel. En installationsvejledning findes i [Supabase-mappen](supabase/README.md).
+### Forbind dine enheder
 
-Når automatisk synkronisering er aktiv, sendes ændringer krypteret efter lokal lagring. Appen tjekker også ved tilbagevenden til fanen, ved ny forbindelse og cirka hvert 35. sekund i en synlig fane. Ved samtidige rettelser stopper overførslen, indtil du har sammenlignet kopierne. Vælg én hel udgave. Den fravalgte bevares i historikken. Gem en separat fil, hvis du vil kombinere oplysninger fra begge. Gå til forbindelser for at afbryde på enheden. Afbrydelse sletter ikke data på andre enheder eller i skyen.
+Udgaven på GitHub Pages og Windows-pakken er forbundet til en privat husstand på Supabase i Frankfurt. Din køkkenkode er personlig. Den følger aldrig med et offentligt download. Alle med koden kan læse og ændre hele den fælles kogebog. Andre husstande kan bruge appen lokalt eller [opsætte deres egen database](supabase/README.md).
+
+1. Åbn først den enhed, som indeholder den kogebog du vil dele. Har du forskellige kogebøger på flere enheder, så eksportér en backup fra hver, før du forbinder dem.
+2. Tryk på **Forbind enheder** nederst eller vælg **Indstillinger → Forbindelser og privatliv**. Vælg **Vælg kodefil**, og åbn din private tekstfil. Du kan også indsætte hele koden. Tryk på **Slå automatisk synkronisering til**.
+3. Vent på **Synkroniseret**. Gentag med den samme kode i hver anden browserprofil. På en tom enhed hentes den gemte kogebog automatisk. Ved forskelligt indhold skal du vælge den ønskede kopi. Luk ældre faner, når du går i gang.
+4. Ved opgradering fra 1.0.0 kan du vælge **Opdatér nu** ved beskeden om en ny version. Færdiggør en aktiv madlavning først. Brug fortsat samme adresse og browserprofil. Windows-udgaven skal pakkes ud i en ny mappe, og den gamle lokale server lukkes før opstart.
+
+Når automatisk synkronisering er aktiv, sendes en krypteret kopi efter lokal lagring. Appen tjekker ved tilbagevenden til fanen, ved ny forbindelse og cirka hvert 35. sekund i en synlig fane. Lad appen stå åben, indtil dine seneste ændringer er synkroniseret. Ved samtidige rettelser stopper overførslen, indtil du har sammenlignet kopierne. Vælg én hel udgave. Den fravalgte bevares i den lokale historik. Gem en separat fil, hvis du vil kombinere oplysninger fra begge. Gå til forbindelser for at afbryde på enheden. Afbrydelse sletter ikke data på andre enheder eller i skyen. Brug kun en privat browserprofil. Lagring under samme webdomæne deles på tværs af webstedets undermapper.
 
 ## Hvilke funktioner bruger nettet?
 
@@ -51,7 +58,7 @@ pnpm start
 
 Brug `pnpm dev` til udvikling. API-kald videresendes til den lokale server på port 4173. `pnpm pages` bygger webudgaven til `/Mit-Koekken/` og genererer en versionsbestemt service worker. Publicér kun `docs/` via GitHub Pages. Tilpas mappenavnet både i package.json og pwa.mjs, hvis du skifter repository. Appnavnet læses fra `brand.json`.
 
-Med installeret Edge og en kørende lokal server kan du køre `node tests/flow.mjs`, `node tests/scanner-browser.mjs` og `node tests/browser-layout.mjs`. Brug isolerede testprofiler. `tests/sync-browser.mjs` afprøver den lokale server. `tests/cloud-browser.mjs` bruger en lokal testtjeneste.
+Med installeret Edge og en kørende lokal server kan du køre `node tests/flow.mjs`, `node tests/scanner-browser.mjs`, `node tests/editor-browser.mjs`, `node tests/browser-plan.mjs` og `node tests/browser-layout.mjs`. Brug isolerede testprofiler. `tests/kitchen-browser.mjs` starter sin egen visning. `tests/sync-browser.mjs` afprøver den lokale server. `tests/cloud-browser.mjs` og `tests/cloud-edge.mjs` bruger en lokal testtjeneste.
 
 ### Komponenter og materiale
 

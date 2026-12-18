@@ -28,25 +28,27 @@ function Timers({c,change}:{c:Cook,change:(p:Partial<Cook>)=>void}){
 function Finish({c}:{c:Cook}){
  const {d,put,go}=useKitchen(),r=d.recipes.find(x=>x.id===c.recipe.id)||c.recipe
  const [stars,rate]=useState(0),[take,confirm]=useState(d.mode['Køleskab']==='Automatisk'),[rest,set]=useState<number|null>(null),[photos,pics]=useState<Photo[]>([])
+ const [photoBusy,setPhotoBusy]=useState(false)
  const lock=useRef(false),note=c.finishNote||''
  const used=needs([c.recipe],[{id:c.id,date:'',recipeId:c.recipe.id,servings:c.servings}],d.stock,false).filter(x=>x.used)
  function finish(version:boolean){
- if(lock.current)return
+ if(lock.current||photoBusy)return
  lock.current=true
- const next=consume(d,c)
+ const next=consume(d,c,take)
  const updated={...r,photos:[...photos,...r.photos],notes:[r.notes,[stars?stars+' af 5 stjerner':'',note].filter(Boolean).join(' · ')].filter(Boolean).join('\n'),updated:Date.now()}
- const stock=[...(take?next.stock:d.stock)]
+ const stock=[...next.stock]
  if(rest)stock.unshift({...emptyStock(),name:r.title+' · rester',amount:rest,unit:'portioner',confirmed:true,first:true})
  put({...next,cook:undefined,stock,recipes:upsert(d.recipes,updated)},'Madlavningen er afsluttet')
  go(version?'version':'home',version?r.id:'')
  }
- return <><Head title="Så er der mad!" parent="cook"/><div className="half"><div className="stack"><Pic r={r} cls="largePic" big/><Photos label="færdig ret" items={photos} set={pics}/></div>
+ return <><Head title="Så er der mad!" parent="cook"/><div className="half"><div className="stack"><Pic r={r} cls="largePic" big/><Photos label="færdig ret" items={photos} set={pics} onBusy={setPhotoBusy}/></div>
  <Box title="Husk det til næste gang"><div className="stack"><div className="row">{[1,2,3,4,5].map(x=><button key={x} className={'iconbtn '+(x<=stars?'primary':'soft')} aria-label={x+' stjerner'} aria-pressed={x<=stars} onClick={()=>rate(stars===x?0:x)}><Icon name="star"/></button>)}</div>
  <label>Smagsnote<textarea value={note} onChange={e=>put({cook:{...c,finishNote:e.target.value}})} placeholder="Hvad vil du ændre næste gang?"/></label>
  <Num label="Restportioner i køleskabet" value={rest} set={set}/>
  {used.length?<div className="callout"><Check value={take} set={confirm}>Bekræft forbrug fra lageret</Check>{used.map(x=><div className="between" key={x.key}>{x.name}<b>{fmt(x.used,x.unit)}</b></div>)}</div>:<small>Der er ingen bekræftede mængder at trække fra lageret.</small>}
  <small>Afslutning stopper dine timere og afslutter det tilknyttede måltid.</small>
- <B icon="check" c="primary" on={()=>finish(false)}>Gem og afslut</B><B icon="pencil" on={()=>{sessionStorage.setItem('change-'+r.id,note);finish(true)}}>Gem og lav min version</B></div></Box></div></>
+ {photoBusy&&<small role="status">Vent, mens billedet behandles.</small>}
+ <B icon="check" c="primary" disabled={photoBusy} on={()=>finish(false)}>Gem og afslut</B><B icon="pencil" disabled={photoBusy} on={()=>{sessionStorage.setItem('change-'+r.id,note);finish(true)}}>Gem og lav min version</B></div></Box></div></>
 }
 export default function Cooking(){
  const {d,go,put,page,toast}=useKitchen(),c=d.cook,r=c?.recipe,step=r?.steps[c?.step||0]

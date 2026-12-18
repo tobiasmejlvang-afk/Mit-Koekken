@@ -7,13 +7,18 @@ import { baseUnit,foodKey,lower,upperFirst,round } from './units.ts'
 function change(i:Ingredient,command:string):Ingredient {
   if(i.amount===null || i.fixed) return i
   const name=foodKey(i.name)
-  const match=command.includes(name) || name.split(' ').filter(x=>x.length>3).some(x=>command.includes(x)) ||
-    (command.includes('chili') && name.includes('chili')) || (command.includes('fløde') && name==='piskefløde')
+  // Match whole ingredients, including plural forms, so "hvidløg" does
+  // not affect "løg" and "peberfrugt" does not also affect "peber".
+  const words=(command.match(/[\p{L}]+/gu)??[]).map(foodKey)
+  const tail=name.split(' ').at(-1)
+  const match=name!=='' && (words.includes(name) || !!tail && words.includes(tail) ||
+    (words.includes('chili') && name.includes('chili')) ||
+    (words.includes('fløde') && name==='piskefløde'))
   if(!match) return i
   let factor:number|undefined
   const pct=command.match(/(\d+(?:[.,]\d+)?)\s*(?:%|procent)/)
-  if(/dobbelt|fordobl|to gange|2\s*x\b/.test(command)) factor=2
-  else if(/tredobbelt|tredobl|tre gange|3\s*x\b/.test(command)) factor=3
+  if(/tredobbelt|tredobl|tre gange|3\s*x\b/.test(command)) factor=3
+  else if(/dobbelt|fordobl|to gange|2\s*x\b/.test(command)) factor=2
   else if(/halv|halvér|halver/.test(command)) factor=.5
   else if(pct && /mere|mindre|ekstra|færre/.test(command)) factor=1+(/mindre|færre/.test(command)?-1:1)*((numberValue(pct[1])??0)/100)
   else if(/lidt mindre|lidt færre/.test(command)) factor=5/6

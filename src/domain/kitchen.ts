@@ -94,10 +94,27 @@ export function useStock(rows:Need[],stock:Stock[]) {
   return stock.map(item=>updated.get(item.id)||item)
 }
 
-export function consume(data:Data,cook:Cook):Data {
+export function consume(data:Data,cook:Cook,take=true):Data {
   if(data.consumed.includes(cook.id) || (cook.mealId && data.meals.some(m=>m.id===cook.mealId && m.done))) return data
   const rows=needs([cook.recipe],[{id:cook.id,recipeId:cook.recipe.id,date:'',servings:cook.servings}],data.stock,false)
-  return {...data,stock:useStock(rows,data.stock),meals:data.meals.map(m=>m.id===cook.mealId?{...m,done:true}:m),
+  const stock=take ? useStock(rows,data.stock) : data.stock
+  const meals=data.meals.map(m=>m.id===cook.mealId?{...m,done:true}:m)
+  let checks=data.checks
+  if(cook.mealId && Object.keys(checks).length) {
+    // Checked quantities belong to the outstanding shopping list. A finished
+    // meal must not leave credit that checks off a future purchase.
+    const before=new Map(needs(data.recipes,data.meals,data.stock).map(n=>[n.key,n.amount]))
+    checks={}
+    for(const n of needs(data.recipes,meals,stock)) {
+      const checked=data.checks[n.key]
+      if(checked==null || n.amount===0) continue
+      if(n.amount===null) { checks[n.key]=checked; continue }
+      const spent=Math.max(0,(before.get(n.key)??0)-n.amount)
+      const left=round(Math.min(n.amount,checked-spent))
+      if(left>0) checks[n.key]=left
+    }
+  }
+  return {...data,stock,meals,checks,
     consumed:[...data.consumed,cook.id],cook:data.cook?.id===cook.id ? undefined : data.cook,updated:Date.now()}
 }
 

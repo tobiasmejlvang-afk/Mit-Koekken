@@ -31,7 +31,7 @@ function Ingredient(){
 function Fridge(){
  const {d,go,put}=useKitchen(),[p,place]=useState('Alle')
  const items=d.stock.filter(x=>x.place===p||p==='Alle').sort((a,b)=>Number(b.first)-Number(a.first)||a.name.localeCompare(b.name,'da'))
- const first=d.stock.filter(x=>x.first).map(x=>x.name),unknown=d.stock.filter(x=>!x.confirmed)
+ const first=d.stock.filter(x=>x.first&&x.amount!==0).map(x=>x.name),unknown=d.stock.filter(x=>!x.confirmed)
  return <><Head title="Mit køleskab"><div className="row"><B icon="plus" to="ingredient">Tilføj vare</B><B c="primary" icon="scan-line" to="fridgeScan">Scan køleskab</B></div></Head>
  <div className="split"><Box title="Mine råvarer"><div className="row tight">{['Alle',...places].map(x=><button key={x} className={'chip '+(p===x?'active':'')} aria-pressed={p===x} onClick={()=>place(x)}>{x} ({d.stock.filter(s=>s.place===x||x==='Alle').length})</button>)}</div>
  {items.map(x=><div key={x.id} className="line"><button className="row grow stock" onClick={()=>go('ingredient',x.id)}><span className="tileIcon"><Icon name={x.place==='Fryser'?'snowflake':x.place==='Skab'?'package':'refrigerator'}/></span><span className="grow"><b>{x.name}</b><small>{x.place} {x.date&&' · '+new Date(x.date+'T12:00').toLocaleDateString('da-DK')}</small>{x.confirmed&&<small>Bekræftet {stamp(x.updated)}</small>}</span><span><b>{x.amount!=null?fmt(x.amount,x.unit):'Ukendt'}</b>{!x.confirmed&&<small className="warn pill">Tjek hjemme</small>}{x.first&&<small className="pill">Brug først</small>}</span></button>
@@ -79,7 +79,7 @@ export default function Pantry(){
  {rows.some(x=>x.check)&&<div className="callout warn between"><div><h3>Tjek hjemme</h3><p>Kontrollér usikre mængder og forskellige enheder før indkøb.</p></div><B to="fridge">Se lager</B></div>}
  {rows.some(x=>x.amount===0)&&<details className="card"><summary>Dækket af lageret</summary>{rows.filter(x=>x.amount===0).map(x=><div className="line" key={x.key}>{x.name}<B to="amount" id={x.key}>{fmt(x.used,x.unit)}</B></div>)}</details>}
  <Box title="Retter på listen" tools={<B to="plan" icon="calendar-days">Madplan</B>}>
- {meals.map(m=>{const r=d.recipes.find(x=>x.id===m.recipeId)!;return <div className="line" key={m.id}><Pic r={r} cls="thumb"/><button className="grow" onClick={()=>go('recipe',r.id+'~'+m.id)}><b>{r.title}</b><br/><small>{m.servings} pers. {m.date&&' · '+new Date(m.date+'T12:00').toLocaleDateString('da-DK')}</small></button>{m.locked?<B icon="lock" to="plan" id={m.date}>Låst</B>:<B icon="x" on={()=>put({meals:d.meals.filter(x=>x.id!==m.id)},'Rettens bidrag er fjernet')}>{m.date?'Fjern fra madplan':'Fjern ret'}</B>}</div>})}
+ {meals.map(m=>{const r=d.recipes.find(x=>x.id===m.recipeId)!;return <div className="line" key={m.id}><Pic r={r} cls="thumb"/><button className="grow" onClick={()=>go('recipe',r.id+'~'+m.id)}><b>{r.title}</b><br/><small>{m.servings} pers. {m.date&&' · '+new Date(m.date+'T12:00').toLocaleDateString('da-DK')}</small></button>{m.id===d.cook?.mealId?<B icon="play" to="cook">I gang</B>:m.locked?<B icon="lock" to="plan" id={m.date}>Låst</B>:<B icon="x" on={()=>put({meals:d.meals.filter(x=>x.id!==m.id)},'Rettens bidrag er fjernet')}>{m.date?'Fjern fra madplan':'Fjern ret'}</B>}</div>})}
  <B c="bare" to="cookbook" icon="plus">Vælg flere retter</B></Box>
  {!!done&&<B icon="undo-2" on={()=>put({checks:{},manual:d.manual.map(x=>({...x,checked:false}))},'Krydser nulstillet')}>Nulstil afkrydsninger</B>}
  </div></>

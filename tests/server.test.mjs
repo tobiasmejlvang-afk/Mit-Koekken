@@ -54,6 +54,14 @@ test('Recipe JSON-LD læses også i @graph med HowToSection', () => {
   assert.equal(extractRecipe(html.replaceAll('ld+json','ld&#x2B;json')),extractRecipe(html))
 })
 
+test('Lister i opskriftsdata bevarer separate ingredienser og trin', () => {
+  const recipe = {'@type':'Recipe', name:'Gærbrød',recipeYield:4,
+    recipeIngredient:'<ul><li>1000 g mel</li><li>5 dl vand</li></ul>',
+    recipeInstructions:'<ol><li>Rør dejen.</li><li>Bag ved 200 &deg;C.</li></ol>'}
+  const result=extractRecipe(JSON.stringify(recipe),true)
+  assert.equal(result,'Gærbrød\n4 personer\nIngredienser\n1000 g mel\n5 dl vand\nFremgangsmåde\nRør dejen.\nBag ved 200 °C.')
+})
+
 test('Hvert hop kontrolleres, inklusive DNS på samme værtsnavn og http-nedgradering', async () => {
   const resolve = async () => [{address:'1.1.1.1'}]
   const redirect = location => ({statusCode:302, headers: {location}, destroy() {}})

@@ -35,7 +35,7 @@ const peelUnit=(s:string):[string,string]=>{
 
 export function parseIngredient(raw:string):Ingredient {
   const clean=reduce(stripBullet(raw))
-  const approx=clean.match(/^(?:ca\.?|cirka|omkring|knap|godt)\s*/i)
+  const approx=clean.match(/^(?:ca\.?|cirka|omkring|knap|godt)(?=\s|[\d½¼¾])\s*/i)
   let [amount,tail]=read(clean.slice(approx?.[0].length||0))
   let max:number|undefined, pack:number|undefined, packUnit:string|undefined
   let uncertain=reviewMark.test(clean)

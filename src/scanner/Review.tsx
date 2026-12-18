@@ -3,7 +3,7 @@ import {Icon} from '../ui'
 import {parseRecipe} from '../domain'
 import {emptyStock,type Recipe,type Stock} from '../types'
 import {places} from './Capture'
-import {normalized,type Finding} from './labels'
+import {normalized,quantityText,quantityValue,type Finding} from './labels'
 import type {Page} from './media'
 
 function Photos({pages}:{pages:Page[]}) {
@@ -93,13 +93,12 @@ export function Review({item,change,edit,go,recipes}:ReviewProps){
   </div>
 }
 
-type Item=Finding & {id:string,checked:boolean,first:boolean,place:string,date:string,remaining:string,packageText:string,target:string}
+type Item=Finding & {id:string,checked:boolean,first:boolean,place:string,date:string,remaining:string,packageText:string,target:string,targetUpdated?:number}
 export const newItem=(place:string,f:Finding={name:'',pack:null,unit:'',sources:[],raw:[]}):Item=>({
-  ...f,id:crypto.randomUUID(),checked:true,first:false,place,date:'',remaining:'',packageText:f.pack?.toLocaleString('da-DK')??'',target:''
+  ...f,id:crypto.randomUUID(),checked:true,first:false,place,date:'',remaining:'',packageText:quantityText(f.pack),target:''
 })
 export type Selection={pages:Page[],texts:string[],items:Item[],place:string,model:boolean}
 type ConfirmProps={value:Selection,change:(x:Item[])=>void,saveStock:(items:Stock[])=>void,go:(p:string)=>void,stock:Stock[]}
-const num=(v:string)=>v.trim()?Number(v.replace(',','.')):null
 export function Confirm({value,change,saveStock,go,stock}:ConfirmProps){
   const {items,pages,texts,place}=value
   const source=useRef<HTMLDivElement>(null)
@@ -114,14 +113,19 @@ export function Confirm({value,change,saveStock,go,stock}:ConfirmProps){
   function confirm() {
     const out:Stock[]=[]
     for(const row of ready){
-      const amount=num(row.remaining),pack=num(row.packageText)
+      const amount=quantityValue(row.remaining),pack=quantityValue(row.packageText)
       if(!row.name.trim()){setError('Skriv navnet på alle valgte råvarer.');return}
       if([amount,pack].some(v=>v!==null&&(!Number.isFinite(v)||v<0||v>1000000)) || pack===0){
         setError(row.name+' har en ugyldig mængde. Ret tallet, eller lad feltet stå tomt.');return
       }
       if((pack!==null||amount!==null)&&!row.unit.trim()){setError('Vælg en enhed til '+row.name+'.');return}
       if(existing(row.name).length&&!row.target){setError(row.name+' findes allerede. Vælg, om varen skal opdateres eller tilføjes separat.');return}
-      const original=stock.find(s=>s.id===row.target)
+      const original=existing(row.name).find(s=>s.id===row.target)
+      if(row.target&&row.target!=='extra'&&(!original||original.updated!==row.targetUpdated)){
+        modify(row.id,{target:'',targetUpdated:undefined})
+        setError('Lageret er ændret, siden du valgte '+row.name+'. Kontrollér varen og vælg handling igen.')
+        return
+      }
       if(original && out.some(v=>v.id===original.id)){setError('Den samme vare kan kun opdateres én gang. Fjern et flueben.');return}
       out.push({...emptyStock(),id:original?.id??row.id,name:row.name.trim(),place:row.place,date:row.date,first:row.first,amount,unit:row.unit.trim(),pack,confirmed:amount!==null,updated:Date.now()})
     }
@@ -149,7 +153,7 @@ export function Confirm({value,change,saveStock,go,stock}:ConfirmProps){
             <label>Placering<select value={v.place} onChange={e=>modify(v.id,{place:e.target.value})}>{places.map(p=><option key={p}>{p}</option>)}</select></label>
             <label>Aflæst dato, valgfri<input type="date" value={v.date} onChange={e=>modify(v.id,{date:e.target.value})}/></label>
           </div>
-          {existing(v.name).length>0&&<label>Varen findes allerede<select value={v.target} onChange={e=>modify(v.id,{target:e.target.value})}>
+          {existing(v.name).length>0&&<label>Varen findes allerede<select value={v.target} onChange={e=>modify(v.id,{target:e.target.value,targetUpdated:stock.find(s=>s.id===e.target.value)?.updated})}>
             <option value="">Vælg handling</option><option value="extra">Tilføj separat</option>
             {existing(v.name).map(s=><option key={s.id} value={s.id}>Erstat i {s.place} · {s.amount??'Ukendt'} {s.unit} {s.date}</option>)}</select></label>}
           <div className="between"><label className="row"><input type="checkbox" checked={v.first} onChange={e=>modify(v.id,{first:e.target.checked})}/>Brug først</label>

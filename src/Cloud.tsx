@@ -1,7 +1,7 @@
 import {createContext,useCallback,useEffect,useRef,useState,useContext,type ReactNode} from 'react'
 import {cloud,accessKey,pairing,cloudRequest} from './api'
-import {Box,B,Modal,useKitchen,stamp} from './ui'
-import {download,validate} from './store'
+import {Box,B,useKitchen,stamp} from './ui'
+import {download,read,validate} from './store'
 import type {Data} from './types'
 
 type Head={revision:number,parts:number}
@@ -65,18 +65,30 @@ export function Cloud({children,disabled}:{children:ReactNode,disabled:boolean})
  const [active,enable]=useState(!!cloud&&!!pairing()),[busy,wait]=useState(false),[last,mark]=useState(()=>position().time),[message,say]=useState(''),[conflict,compare]=useState<Conflict>()
  const latest=useRef(d),guard=useRef(false),problem=useRef(disabled)
  latest.current=d;problem.current=disabled
+ const queued=useRef(false)
  const trigger=useCallback(async(fresh?:string,action?:'up'|'down')=>{
- if(guard.current||!cloud||(!action&&conflict&&!fresh))return
+ if(!cloud||(!action&&conflict&&!fresh))return
+ if(guard.current){queued.current=true;return}
  const code=fresh?.trim()||pairing()
  if(!/^MK-[0-9a-f]{64}$/.test(code)){say('Brug hele køkkenkoden fra din private fil.');return}
  if(!navigator.onLine){say('Offline · Afventer forbindelse');return}
  if(problem.current){say('Afventer lokal lagring');return}
  guard.current=true;wait(true)
- try{
+ const attempt=async()=>{
+ if(!fresh&&pairing()!==code)return
  const h=await head(code)
+ if(!fresh&&pairing()!==code)return
+ const data=latest.current
+ if(problem.current){say('Afventer lokal lagring');return}
+ // A background tab can hold an obsolete React snapshot even when localStorage
+ // already contains the other tab's latest cloud revision.
+ if(((await read<Data>('main'))?.updated??0)!==data.updated){
+   say('En anden fane har gemt. Genindlæs denne fane.');return
+ }
+ if(latest.current!==data||problem.current){queued.current=true;return}
  if(fresh){localStorage.setItem(accessKey,code);localStorage.removeItem(posKey);enable(true)}
  if(pairing()!==code)return
- const prev=position(),data=latest.current
+ const prev=position()
  const changed=prev.local!==data.updated
  const remote=h.revision!==prev.revision
  const empty=!data.recipes.length&&!data.stock.length&&!data.drafts.length&&!data.manual.length&&!data.meals.length&&!data.updated
@@ -84,59 +96,96 @@ export function Cloud({children,disabled}:{children:ReactNode,disabled:boolean})
  if(pairing()!==code)return
  const time=Date.now();localStorage.setItem(posKey,JSON.stringify({revision,local,time}));mark(time);say('Synkroniseret');compare(undefined)
  }
- if(h.revision===0&&prev.revision>0)throw Error('Skyens kopi er nulstillet. Afbryd forbindelsen og kontrollér koden.')
+ if(h.revision<prev.revision)throw Error('Skyens kopi er nulstillet. Afbryd forbindelsen og kontrollér koden.')
  if(action&&conflict?.head.revision!==h.revision){compare(undefined);throw Error('Skyen er ændret igen. Hent seneste udgave.')}
  if(h.revision>0&&(remote||action)){
  const other=conflict?.head.revision===h.revision?conflict.data:await retrieve(code,h)
  if(pairing()!==code||latest.current!==data||problem.current)return
  if(changed&&!empty&&!action){
- const {updated:a,...x}=data,{updated:b,...y}=other
- if(JSON.stringify(x)===JSON.stringify(y)){done(h.revision,data.updated);return}
+ if(JSON.stringify({...validate(data),updated:0})===JSON.stringify({...other,updated:0})){done(h.revision,data.updated);return}
  compare({head:h,data:other});say('Begge enheder har ændringer');return
  }
  if(action==='up'){
- if(!await put({},'','Før synkronisering',other))throw Error('Kunne ikke gemme den fravalgte kopi.')
- const n=await upload(data,code,h.revision);done(n,data.updated);return
+ let stored=data
+ if(!await put({},'','Før synkronisering',other,x=>{stored=x}))throw Error('Kunne ikke gemme den fravalgte kopi.')
+ const n=await upload(stored,code,h.revision);done(n,stored.updated);return
  }
  if(!action&&data.cook&&data.cook.id!==other.cook?.id){compare({head:h,data:other});say('Tjek din aktive madlavning');return}
- const ok=await put({...other,cook:other.cook},'','Før synkronisering')
- if(ok)done(h.revision,Math.max(data.updated+1,latest.current.updated))
+ let stored=0
+ const ok=await put({...other,cook:other.cook},'','Før synkronisering',undefined,x=>{stored=x.updated})
+ if(ok)done(h.revision,stored)
+ else say('Kunne ikke gemme kopien på enheden. Kontrollér din lokale lagring.')
  }else if(changed||!h.revision&&!empty){
  const n=await upload(data,code,h.revision)
  done(n,data.updated)
  }else if(fresh||!prev.time||action||message!=='Synkroniseret')done(h.revision,data.updated)
+ }
+ try{
+   if(navigator.locks)await navigator.locks.request(accessKey,attempt)
+   else await attempt()
  }catch(e){say(e instanceof TypeError?'Ingen kontakt til skyen. Prøver igen, når der er forbindelse.':(e as Error).message)}
- finally{guard.current=false;wait(false)}
+ finally{
+   guard.current=false;wait(false)
+   if(queued.current){queued.current=false;setTimeout(()=>{if(pairing()===code)actionRef.current()},400)}
+ }
  },[conflict,message])
- const action=useRef(trigger);action.current=trigger
+ const actionRef=useRef(trigger);actionRef.current=trigger
+ useEffect(()=>{
+   function shared(e:StorageEvent){
+     if(e.key!==accessKey&&e.key!==posKey&&e.key!==null)return
+     if(!pairing()){enable(false);compare(undefined);mark(0);say('');return}
+     enable(true)
+     if(e.key===posKey&&e.newValue){
+       const p=position()
+       if(p.local!==latest.current.updated)say('En anden fane har gemt. Genindlæs denne fane.')
+       else mark(p.time)
+     }
+   }
+   window.addEventListener('storage',shared)
+   return ()=>window.removeEventListener('storage',shared)
+ },[])
  useEffect(()=>{
  if(!active)return
- const sync=()=>{if(!document.hidden)action.current()}
+ const sync=()=>{if(!document.hidden)actionRef.current()}
  const interval=setInterval(sync,35000)
  window.addEventListener('online',sync);document.addEventListener('visibilitychange',sync)
  return ()=>{clearInterval(interval);window.removeEventListener('online',sync);document.removeEventListener('visibilitychange',sync)}
  },[active])
- useEffect(()=>{if(!active||disabled||conflict)return;const id=setTimeout(()=>action.current(),1600);return()=>clearTimeout(id)},[active,d.updated,disabled,conflict])
+ useEffect(()=>{if(!active||disabled||conflict)return;if(position().local!==d.updated)say(navigator.onLine?'Afventer synkronisering':'Offline · Afventer forbindelse')
+ const id=setTimeout(()=>actionRef.current(),1600);return()=>clearTimeout(id)},[active,d.updated,disabled,conflict])
  function stop(){localStorage.removeItem(accessKey);localStorage.removeItem(posKey);enable(false);compare(undefined);say('Forbindelsen er afbrudt. Dine data ligger stadig her.');mark(0)}
  return <CloudStateContext.Provider value={{active,busy,last,message,conflict,trigger,stop}}>
  {active&&conflict&&page!=='connection'&&<div className="callout warn between cloudBanner" role="alert">To kopier har ændringer. Automatisk synkronisering er sat på pause.<B on={()=>go('connection')}>Sammenlign</B></div>}{children}</CloudStateContext.Provider>
 }
 export function CloudStatus(){
  const c=useContext(CloudStateContext)
- if(!c?.active)return null
+ if(!c?.active)return cloud?<B to="connection" icon="cloud" c="bare">Forbind enheder</B>:null
  return <button className="textlink" onClick={()=>location.hash='connection'}><span className="pill">{c.busy?'Synkroniserer …':c.message==='Synkroniseret'?'Synkroniseret · '+stamp(c.last):c.message||'Forbinder …'}</span></button>
 }
 export function CloudPanel({differences}:{differences:(d:Data)=>ReactNode}){
  const c=useContext(CloudStateContext),[key,type]=useState(''),[show,open]=useState(false)
+ const file=useRef<HTMLInputElement>(null),[notice,report]=useState('')
  if(!cloud)return <Box title="Automatisk synkronisering"><p>Supabase er endnu ikke forbundet med denne udgave. Du kan flytte en komplet kopi via Data og backup.</p><B to="backup" icon="download">Data og backup</B></Box>
  return <Box title="Automatisk synkronisering" tools={<span className="pill">{c.active?'Forbundet':'Lokal lagring'}</span>}><div className="stack">
- {c.active?<><p>Ændringer sendes krypteret til dit private køkken. Åbn appen på begge enheder for at hente nye ændringer.</p><small>Seneste synkronisering · {c.last?stamp(c.last):'Afventer'}</small>
+ {c.active?<><p>Ændringer gemmes først her og sendes krypteret til dit køkken i EU. Åbn appen på de andre enheder for at hente dem automatisk.</p><small>Seneste synkronisering · {c.last?stamp(c.last):'Afventer'}</small>
  <div className="row"><B icon="refresh-cw" disabled={c.busy} on={()=>c.trigger()}>{c.busy?'Synkroniserer …':'Synkronisér nu'}</B><B c="bare" disabled={c.busy} on={c.stop}>Afbryd på enheden</B></div></>:<>
  <p>Indtast samme private køkkenkode på din pc, tablet og mobil. Dit indhold, også kladder og originalbilleder, synkroniseres via Supabase.</p>
- <label>Køkkenkode<input autoComplete="off" type="password" placeholder="MK-…" value={key} onChange={e=>type(e.target.value.trim())}/></label>
+ <label>Køkkenkode<input autoComplete="off" type={show?'text':'password'} spellCheck="false" autoCapitalize="off" placeholder="MK-…" value={key} onChange={e=>type(e.target.value.trim())}/></label>
+ <div className="row"><B c="bare" on={()=>open(!show)}>{show?'Skjul kode':'Vis kode'}</B>
+ <B icon="file-text" on={()=>file.current?.click()}>Vælg kodefil</B></div>
+ <input hidden ref={file} type="file" accept=".txt,text/plain" aria-label="Vælg privat køkkenkode" onChange={async e=>{
+ const f=e.target.files?.[0];e.target.value='';if(!f)return
+ try{
+ const s=f.size<=150? (await f.text()).trim():''
+ if(!/^MK-[0-9a-f]{64}$/.test(s))throw Error()
+ type(s);open(false);report('Kode indlæst. Vælg nu at slå synkronisering til.')
+ }catch{type('');report('Vælg tekstfilen med den private køkkenkode.')}
+ }}/>
+ {notice&&<small role="status">{notice}</small>}
  <small>Koden gemmes i denne browser. Brug kun en enhed, du selv har adgang til. Alle med koden kan læse og ændre dine data.</small>
- <B c="primary" icon="cloud" disabled={!key||c.busy} on={()=>{c.trigger(key);type('')}}>Slå automatisk synkronisering til</B></>}
+ <B c="primary" icon="cloud" disabled={!key||c.busy} on={()=>{c.trigger(key);type('');report('');open(false)}}>Slå automatisk synkronisering til</B></>}
  {c.message&&<p role="status">{c.message}</p>}
+ {c.message.startsWith('En anden fane')&&<B on={()=>location.reload()}>Genindlæs denne fane</B>}
  {c.conflict&&<div className="callout warn stack"><p>Ingen af kopierne er overskrevet. Vælg den samlede kopi, der skal gælde. Den anden gemmes i lokal historik.</p>{differences(c.conflict.data)}
  <B disabled={c.busy} on={()=>c.trigger(undefined,'down')}>Brug skyens kopi</B>
  <B disabled={c.busy} on={()=>c.trigger(undefined,'up')}>Brug denne enheds kopi</B>

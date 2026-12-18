@@ -76,7 +76,7 @@ function lines(data: unknown,depth=0):string[] {
   if(depth>8)return []
   if(Array.isArray(data))return data.slice(0,200).flatMap(x=>lines(x,depth+1))
   if(record(data))return lines(data.itemListElement||data.text||data.name,depth+1)
-  return typeof data==='string'?data.split(/\r?\n|<br\s*\/?>|<\/p>/i).slice(0,200).map(clean).filter(Boolean):[]
+  return typeof data==='string'?data.split(/\r?\n|<br\s*\/?>|<\/(?:p|li)\s*>/i).slice(0,200).map(clean).filter(Boolean):[]
 }
 function minutes(data:unknown) {
   const match=/^PT(?:(\d{1,3})H)?(?:(\d{1,4})M)?(?:(\d{1,3})S)?$/i.exec(clean(data))

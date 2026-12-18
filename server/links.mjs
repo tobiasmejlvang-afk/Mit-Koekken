@@ -142,7 +142,7 @@ function lines(data, depth = 0) {
   if (Array.isArray(data)) return data.slice(0, 300).flatMap(item => lines(item, depth + 1))
   if (isObject(data)) return lines(data.itemListElement || data.text || data.name, depth + 1)
   if (typeof data !== 'string') return []
-  return data.split(/\r?\n|<br\s*\/?>|<\/p>/i).slice(0, 300).map(plain).filter(Boolean)
+  return data.split(/\r?\n|<br\s*\/?>|<\/(?:p|li)\s*>/i).slice(0, 300).map(plain).filter(Boolean)
 }
 
 function asRecipe(node) {

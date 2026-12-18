@@ -212,6 +212,38 @@ try{
   console.log('PASS automatic upload, explicit refresh on second device')
   await conflict(a,b,'Flagesalt','Timian',true)
   await conflict(a,b,'Persille','Chili',false)
+  // Two tabs share localStorage and IndexedDB but not in-memory React state.
+  const stale=await a.context.newPage()
+  await stale.goto(origin+base+'#connection')
+  await button(stale,'Synkronisér nu').waitFor()
+  const old=revision
+  await edit(a,'Basilikum')
+  await until('Save in first tab',()=>revision>old)
+  // On a slow machine a draft can upload before the final save. Wait for
+  // the exact persisted recipe, not just for the first new remote revision.
+  await until('Acknowledge saved version',async()=>{
+    const saved=await storage(a.page)
+    const pos=await a.page.evaluate(()=>JSON.parse(localStorage.getItem('mit-koekken:parring:v1:last')))
+    return !saved.drafts.length&&pos.local===saved.updated&&pos.revision===revision
+  })
+  const saved=revision
+  const changes=[]
+  function record(page,label){
+    page.on('request',req=>{if(req.url()===endpoint+'/commit')changes.push(label)})
+  }
+  record(a.page,'active')
+  record(b.page,'mobile')
+  record(stale,'stale')
+  await click(stale,'Synkronisér nu')
+  await button(stale,'Genindlæs denne fane').waitFor()
+  await sleep(2200)
+  assert.deepEqual(changes,[],'Unexpected cloud write after focusing the stale tab')
+  assert.equal(revision,saved,'Stale tab must never overwrite its sibling')
+  await click(stale,'Genindlæs denne fane')
+  await button(stale,'Synkronisér nu').waitFor()
+  assert.equal((await storage(stale)).recipes[0].notes,'Basilikum')
+  await stale.close()
+  console.log('PASS stale tab blocked and refreshed')
   assert.deepEqual(faults,[])
   assert.ok(Object.values(calls).every(n=>n>0))
   console.log('PASS no plaintext fixture data sent, all cloud requests mocked',calls,browser.version())
