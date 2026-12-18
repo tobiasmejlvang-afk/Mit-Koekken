@@ -142,7 +142,7 @@ export function Capture({page,pages,setPages,files,place,setPlace,provider,read,
         </div>:onlyFile?
         <div className="card stack"><h2>Vælg dine sider</h2><div className="drop"><Icon name="upload" size={36}/><h3>Slip billeder eller en PDF her</h3><small>JPG, PNG, WebP eller PDF · Flere sider kan samles</small>{browse}</div></div>:
         <div className={'capture scanStart'+(fridge?' fridgeWelcome':'')} style={fridge?{backgroundImage:'linear-gradient(180deg,rgba(8,33,25,.6),rgba(8,33,25,.88)),url('+import.meta.env.BASE_URL+'photos/fridge.webp)'}:undefined}><div className="stack">
-          <Icon name={fridge?'refrigerator':'scan-line'} size={58}/>
+          <Icon name={fridge?'scan-fridge':'scan-recipe'} size={58}/>
           <h2>{fridge?'Fra hylde til lager':'Fra side til opskrift'}</h2>
           <p>{fridge?'Genkend råvarer uden etiketter. Dine fotos bliver på enheden.':'Du vælger selv, hvornår kameraet tændes.'}</p>
           <div className="row">{cameraButton}{browse}</div>
@@ -171,10 +171,11 @@ export function Capture({page,pages,setPages,files,place,setPlace,provider,read,
           <div className="between"><strong>Motiv</strong><span className="pill"><Icon name="shield-check" size={16}/>Lokal AI</span></div>
           <div className="visionModes" role="group" aria-label="Vælg motiv">
             <button type="button" aria-pressed={!detail} onClick={()=>chooseDetail(false)}><Icon name="refrigerator"/>Flere varer</button>
-            <button type="button" aria-pressed={detail} onClick={()=>chooseDetail(true)}><Icon name="zoom-in"/>Nærbillede</button>
+            <button type="button" aria-pressed={detail} onClick={()=>chooseDetail(true)}><Icon name="scan-focus"/>Nærbillede</button>
           </div>
           <small>{detail?'Én vare pr. foto. Hurtigst til frugt, grønt og mejeri.':'Til en hylde eller skuffe. Tjek forslagene på billedet, før du gemmer.'}</small>
-          <label className="row"><input type="checkbox" checked={labels} onChange={e=>includeLabels(e.target.checked)}/>Læs også etiketter</label>
+          <label className="row"><input type="checkbox" checked={labels} onChange={e=>includeLabels(e.target.checked)}/><Icon name="check-label"/>Læs også etiketter</label>
+          <small><Icon name="scan-barcode" size={18}/> Vis varenavnet på emballagen. Scanneren læser tekst, ikke stregkoder.</small>
           <button type="button" className="btn primary" disabled={!pages.length||camera} onClick={()=>recognize(detail?'close':'shelf',labels)}><Icon name="sparkles"/>Genkend råvarer</button>
         </div>:<p className="callout">Siderne læses her på enheden. Håndskrift og svage tal kan være svære at læse. Sammenlign med originalen, før du gemmer.</p>}
         <button className={fridge?'btn outline':'btn primary'} disabled={!pages.length||camera} onClick={()=>read(false)}><Icon name="scan-text"/>{fridge?'Læs etiketter lokalt':'Læs og gennemgå'}</button>

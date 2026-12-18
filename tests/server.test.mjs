@@ -17,6 +17,9 @@ const send = (payload, method = 'POST') => ({ method, headers, body: JSON.string
 const data = { version: 1, recipes: [{ notes: 'ændring', photos: ['data:image/jpeg;base64,AB'] }], stock: [] }
 
 async function listen(t, server) {
+  // Test fixtures write to disk between requests. Under a busy CI runner an
+  // otherwise healthy loopback socket can expire during those writes.
+  server.keepAliveTimeout = 60_000
   server.listen(0, '127.0.0.1')
   await once(server, 'listening')
   t.after(() => new Promise(resolve => { server.close(resolve); server.closeAllConnections() }))

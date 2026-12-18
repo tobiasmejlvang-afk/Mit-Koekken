@@ -1,0 +1,31 @@
+.mk-timer {
+  display:grid;
+  gap:12px;
+  padding:clamp(14px,2vw,20px);
+  background:var(--soft);
+  color:var(--green);
+  border-radius:var(--radius-large)
+}
+.mk-timer.mk-timer-done {background:var(--warm);color:var(--warning)}
+.mk-timer .mk-clock {display:flex;align-items:center;gap:14px}
+.mk-timer .mk-clock img {flex:none}
+.mk-timer p.mk-digits {
+  margin:2px 0 0;
+  font:700 clamp(2.4rem,4vw,3.2rem)/1.07 var(--body);
+  font-variant-numeric:tabular-nums;
+  letter-spacing:-.045em
+}
+.mk-timer .mk-timer-state {font-size:.92rem}
+.mk-timer .row.tight {margin-inline-start:auto}
+.mk-note {display:grid;gap:7px}
+.mk-note label {display:flex;gap:8px;align-items:center;color:var(--green);font-size:1.125rem}
+.mk-note textarea {resize:vertical;min-height:8rem;background:var(--paper);padding:14px}
+.mk-note summary {font-size:.94rem}
+.mk-note details p {color:var(--muted)}
+.mk-note details[open] {padding-block-end:8px}
+.mk-finish .mk-stars {display:flex;gap:clamp(4px,1vw,10px);flex-wrap:wrap}
+.mk-finish .mk-stars [aria-pressed=true] svg {fill:currentColor}
+.mk-finish .mk-leftovers {display:flex;align-items:center;gap:12px}
+.mk-finish .mk-leftovers label {flex:1}
+.mk-finish .mk-leftovers img {flex:none}
+.mk-finish .mk-note + .mk-leftovers {border-top:1px solid var(--line);padding-top:16px}

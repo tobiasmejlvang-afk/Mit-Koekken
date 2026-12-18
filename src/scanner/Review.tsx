@@ -1,3 +1,4 @@
+import {PantryItem} from '../koekken/KitchenUI'
 import {useEffect,useMemo,useRef,useState} from 'react'
 import {Icon} from '../ui'
 import {parseRecipe} from '../domain'
@@ -236,6 +237,7 @@ export function Confirm({value,change,saveStock,go,stock}:ConfirmProps){
             <label>Placering<select value={v.place} onChange={e=>modify(v.id,{place:e.target.value})}>{places.map(p=><option key={p}>{p}</option>)}</select></label>
             <label>Aflæst dato, valgfri<input type="date" value={v.date} onChange={e=>modify(v.id,{date:e.target.value})}/></label>
           </div>
+          {existing(v.name).map(item=><div key={item.id} className="mk-review"><small>Registreret i forvejen</small><PantryItem item={item} preview/></div>)}
           {existing(v.name).length>0&&<label>Varen findes allerede<select value={v.target} onChange={e=>modify(v.id,{target:e.target.value,targetUpdated:stock.find(s=>s.id===e.target.value)?.updated})}>
             <option value="">Vælg handling</option><option value="extra">Tilføj separat</option>
             {existing(v.name).map(s=><option key={s.id} value={s.id}>Erstat i {s.place} · {s.amount??'Ukendt'} {s.unit} {s.date}</option>)}</select></label>}

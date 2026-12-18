@@ -1,0 +1,74 @@
+/* Mit Køkken · scope layout to the components, including legacy photo selectors */
+.mk-ui {min-width:0;overflow-wrap:anywhere}
+.mk-ui :is(button,input,textarea):focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.mk-ui button,.mk-ui .tick,.mk-step{min-height:var(--touch)}
+.mk-ui .tick,.mk-read,.mk-tools,.mk-step span{display:flex;align-items:center;gap:9px}
+.mk-step span{justify-content:center;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.mk-step{max-width:100%;gap:6px;vertical-align:middle}
+.mk-step .iconbtn{flex:none}
+.mk-empty{display:flex;align-items:center;justify-content:center;gap:clamp(16px,3vw,34px);padding:clamp(16px,3vw,32px);border:1px solid var(--line);border-radius:var(--radius-large);background:var(--card);flex-wrap:wrap}
+.mk-empty>div{flex:1 1 220px;max-width:34rem}
+.mk-empty h2{margin-bottom:10px}
+.mk-empty p{color:var(--muted);max-width:48ch}
+.mk-empty .row{margin-top:16px}
+.mk-empty .mk-art{max-width:min(42%,165px)}
+.card .mk-empty{border:none;padding-inline:0}
+.mk-art.mk-art,.mk-badge.mk-badge{display:block;max-width:100%;object-fit:contain;aspect-ratio:1;height:auto;border-radius:0}
+.mk-badge.mk-badge{aspect-ratio:846/240;max-width:100%}
+.mk-fallback{position:relative;overflow:hidden;isolation:isolate;width:100%}
+.mk-fallback .mk-art{height:84%;width:84% !important;max-height:300px;position:absolute;inset:8%;object-fit:contain;aspect-ratio:auto}
+.mk-fallback.thumb{width:64px;flex-shrink:0}
+.mk-fallback.crop{aspect-ratio:1.55}
+.mk-fallback.largePic{aspect-ratio:1.4}
+.mk-fallback.noPic{padding:0}
+.mk-cardlabel{display:flex;align-items:center;gap:8px;margin:12px 0 0}
+.mk-cardlabel .mk-badge{max-width:100%}
+.mk-cardlabel span{display:none}
+.mk-recipe{container-type:inline-size}
+@container(max-width:192px){
+ .mk-cardlabel .mk-badge{display:none}
+ .mk-cardlabel span{display:inline-flex;font-size:.81rem;font-weight:650;color:var(--green)}
+}
+.mk-tools{color:var(--green);gap:10px}
+.mk-tools svg{background:var(--soft);border-radius:10px;padding:6px;width:34px;height:34px}
+.mk-food{display:inline-grid;flex:none;place-items:center;color:var(--green);background:var(--soft);border-radius:12px;width:38px;height:38px}
+.mk-read{flex:1 1 130px}
+.mk-ingredient .tick{flex:1 1 148px}
+.mk-ingredient .textlink{max-width:100%;min-height:44px}
+.mk-ingredient .tick input{flex:none}
+.mk-ingredient b{font-variant-numeric:tabular-nums}
+.mk-ingredient .tick.checked .mk-food{text-decoration:none}
+.mk-pantry{container-type:inline-size;flex-wrap:nowrap}
+.mk-stock{display:grid;grid-template-columns:38px minmax(0,1fr) auto 150px;flex:1;align-items:center;gap:12px;text-align:left;overflow-wrap:anywhere}
+.mk-stock-label small,.mk-quantity small{display:block}
+.mk-quantity{text-align:right;font-variant-numeric:tabular-nums}
+.mk-stock .mk-quantity small{display:none}
+.mk-stock .mk-quantity .pill{margin-left:0}
+.mk-stock .mk-quantity:has(.warn) small:not(.warn){display:block}
+.mk-pantry .iconbtn{flex:none}
+.mk-stock:only-child{grid-template-columns:38px minmax(0,1fr) auto}
+.mk-stock:only-child .mk-quantity small{display:block}
+@container(max-width:560px){
+ .mk-stock{grid-template-columns:38px minmax(0,1fr) minmax(0,auto)}
+ .mk-stock .mk-badge{display:none}
+ .mk-stock .mk-quantity small{display:block}
+}
+@container(max-width:370px){
+ .mk-pantry .mk-stock{grid-template-columns:34px 1fr;gap:6px 10px}
+ .mk-stock .mk-quantity{display:flex;align-items:center;grid-column:2;gap:8px;flex-wrap:wrap;text-align:left}
+ .mk-stock-label{hyphens:auto}
+}
+.mk-info{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.mk-info>div{flex:1 1 135px}
+.mk-info .mk-art{max-width:32%}
+.mk-review{border-inline-start:3px solid var(--field);padding-inline-start:12px}
+.mk-badge-text{color:var(--green);font-weight:650}
+@media(max-width:680px){
+ .mk-empty{text-align:center}
+ .mk-empty .row{justify-content:center}
+ .mk-ingredient .mk-food{width:30px;height:32px}
+ .mk-fallback.thumb{width:50px}
+ .mk-step span{font-size:.95rem}
+ .mk-ingredient .textlink{margin-inline-start:auto}
+}
+@media print{.mk-art,.mk-badge{display:none}.mk-cardlabel span{display:block}}

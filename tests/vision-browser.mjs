@@ -8,6 +8,13 @@ import {readFileSync,realpathSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'
 import {basename,extname,resolve,relative,isAbsolute,sep} from 'node:path'
 import {chromium} from 'playwright'
+import {art,badges} from '../src/koekken/design.ts'
+
+// Only the bundled files, still requiring a local GET without query or body.
+const designAssets=new Set([
+ ...Object.keys(art).map(id=>'koekken/'+id+'.webp'),
+ ...Object.keys(badges).map(id=>'koekken/maerker/'+id+'.svg')
+])
 
 const args=process.argv.slice(2)
 const base=new URL(/^https?:\/\//.test(args[0])?args.shift():process.env.BASE_URL||'http://127.0.0.1:4173/')
@@ -46,7 +53,7 @@ try{
   await ctx.route('**/*',route=>{
     const r=route.request(),u=new URL(r.url()),path=u.pathname.slice(base.pathname.length)
     if(['blob:','data:'].includes(u.protocol))return route.continue()
-    const asset=!path||path==='api/status'||/^(?:index\.html|manifest\.webmanifest|favicon\.ico|(?:assets|brand|icons|fonts|photos|vision|ocr)\/[\w./-]+)$/.test(path)
+    const asset=designAssets.has(path)||!path||path==='api/status'||/^(?:index\.html|manifest\.webmanifest|favicon\.ico|(?:assets|brand|icons|fonts|photos|vision|ocr)\/[\w./-]+)$/.test(path)
     if(u.origin!==base.origin||!u.pathname.startsWith(base.pathname)||u.search||!asset||r.method()!=='GET'||r.postDataBuffer()!==null){
       errors.push('Blocked unexpected network request ('+r.method()+')')
       return route.abort()

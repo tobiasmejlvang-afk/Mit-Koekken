@@ -1,8 +1,12 @@
 import {useState,useMemo} from 'react'
-import {B,Box,Check,Count,Empty,Head,Icon,Modal,Pic,Select,today,useKitchen} from './ui'
+import {B,Box,Check,Head,Icon,Modal,Pic,Select,today,useKitchen} from './ui'
 import {RecipeCard} from './Book'
-import {department,domino,fmt,needs,priorities} from './domain'
+import {FoodIcon} from './koekken/KitchenAssets'
+import {IllustratedEmpty,PortionStepper} from './koekken/KitchenUI'
+import {MealSlot,MatchBar} from './koekken/PlanUI'
+import {domino,fmt,needs,priorities} from './domain'
 import {stockMatches,sharedDetails} from './domain/domino'
+import {quantity} from './domain/kitchen'
 import {filters,searchIndex,searchRecipes} from './domain/search'
 import {uid} from './types'
 import type {Meal,Need,Recipe,Stock} from './types'
@@ -35,11 +39,15 @@ function Matches(){
  const [query,write]=useState(pantryQuery)
  const index=useMemo(()=>searchIndex(d.recipes),[d.recipes])
  const hits=useMemo(()=>query.trim()?new Set(searchRecipes(d.recipes,filters(query),index)):null,[query,index,d.recipes])
- const rows=useMemo(()=>stockMatches(d.recipes,d.stock,priority),[d.recipes,d.stock,priority])
- const visible=rows.filter(({r,first,missing,all})=>{
+ // A number read from a scan is provisional until the recipe line is confirmed.
+ // Keep that warning separate from inventory allocation and ranking.
+ const rows=useMemo(()=>stockMatches(d.recipes,d.stock,priority).map(row=>({
+  ...row,review:new Set(row.r.ingredients.filter(i=>i.uncertain&&i.name.trim()&&i.amount!==0).map(i=>quantity(i,true).key))
+ })),[d.recipes,d.stock,priority])
+ const visible=rows.filter(({r,first,missing,all,review})=>{
   if(hits&&!hits.has(r))return false
   if(time && (!r.minutes || r.minutes>Number(time))) return false
-  if(tab===1)return all.length>0 && !missing.length
+  if(tab===1)return all.length>0 && !missing.length && !review.size
   if(tab===2)return all.length>0 && missing.length<=2
   if(tab===3)return first.length>0
   return true
@@ -55,7 +63,7 @@ function Matches(){
      {tabs.map((label,k)=><button type="button" className="w-filter" key={k} aria-pressed={tab===k} onClick={()=>choose(k)}>{label}</button>)}
      <button className="w-filter" aria-pressed={time==='25'} onClick={()=>limit(time==='25'?'':'25')}>Højst 25 min.</button>
     </div>
-    <B to="fridge" icon="refrigerator">Se råvarer</B>
+    <B to="fridge" icon="pantry">Se råvarer</B>
    </div>
    <div className="row">
     <div className="search grow"><Icon name="search"/><input type="search" aria-label="Søg blandt retter fra lageret" placeholder="Fx pasta eller ris uden svampe" value={query} onChange={e=>write(pantryQuery=e.target.value)}/></div>
@@ -66,28 +74,19 @@ function Matches(){
     <Select label="Prioritér" options={priorities.filter(v=>v!==priorities[3])} value={priority} set={v=>{order=v;setPriority(v)}}/>
     <small role="status">{visible.length} af {rows.length} retter</small>
    </div>
-   {visible.length>0 ? <div className="trio w-result">{visible.map(({r,all,missing,first})=>{
-    const uncertain=missing.filter(n=>n.check), required=missing.filter(n=>!n.check)
-    const hasMissing=missing.length>0
-    return <article className="w-match" key={r.id}>
-     <div className="w-groups">
-      <span className={'pill '+(!all.length || hasMissing?'warn':'')}>{!all.length?'Tilføj ingredienser':required.length?'Mangler '+required.length+(required.length===1?' vare':' varer'):uncertain.length?'Tjek hjemme':'Kan laves nu'}</span>
-      {first.length>0&&<span className="pill"><Icon name="leaf" size={14}/>Brug først</span>}
-     </div>
-     <RecipeCard r={r}/>
-     <small>
-      {!all.length?'Tilføj ingredienser, så vi kan sammenligne med dit lager.':null}
-      {hasMissing&&all.length>missing.length&&<>{all.length-missing.length} af {all.length} råvarer dækket af lageret. </>}
-      {first.length>0&&<>Brug først {first.join(', ')}. </>}
-      {required.length>0&&<>Mangler {required.map(quantityText).join(', ')}. </>}
-      {uncertain.length>0&&<>Tjek hjemme – {uncertain.map(quantityText).join(', ')}. </>}
-      {!hasMissing&&all.length>0&&!first.length?<>{'På lager – '+all.map(n=>fmt(n.used,n.unit)+' '+n.name).join(', ')}.</>:null}
-     </small>
-    </article>
-   })}</div>:<Empty icon="utensils" title={rows.length?'Ingen retter passer endnu':'Kogebogen er tom'}>
-    {rows.length?<><p>Prøv at udvide tiden eller vælge et andet filter.</p><div className="row"><B c="primary" on={reset}>Vis alle retter</B><B on={()=>{choose(2);limit('')}}>Tillad to mangler</B></div></>:<><p>Gem en opskrift, så kan du sammenligne den med dit lager.</p><B c="primary" to="add" icon="plus">Tilføj opskrift</B></>}
-   </Empty>}
-   <div className="callout between"><div className="w-copy"><strong>Få mere ud af råvarerne</strong><small>Kombinér flere af dine opskrifter i én madplan.</small></div><B to="domino" icon="sparkles">Køleskabsdomino</B></div>
+   {visible.length>0 ? <div className="trio w-result">{visible.map(({r,all,missing,first,review})=>
+    <div className="w-match mk-match-card" key={r.id}>
+     <RecipeCard r={r} hideBadge/>
+     <MatchBar all={all} missing={missing} first={first} review={review} title={r.title}/>
+    </div>
+   )}</div>:rows.length?
+    <IllustratedEmpty art="pantry" title="Ingen retter passer endnu" actions={<>
+      <B c="primary" on={reset}>Vis alle retter</B><B on={()=>{choose(2);limit('')}}>Tillad to mangler</B>
+     </>}>Prøv at udvide tiden eller vælge et andet filter.</IllustratedEmpty>:
+    <IllustratedEmpty art="book" title="Kogebogen er tom" actions={<B c="primary" to="add" icon="book-add">Tilføj opskrift</B>}>
+     Gem en opskrift, så kan du sammenligne den med dit lager.
+    </IllustratedEmpty>}
+   <div className="callout between"><div className="w-copy"><strong>Få mere ud af råvarerne</strong><small>Kombinér flere af dine opskrifter i én madplan.</small></div><B to="domino" icon="domino">Køleskabsdomino</B></div>
    <div className="between"><div><h3>Prøv noget nyt</h3><small>Et forslag gemmes først, når du har godkendt det.</small></div><B icon="chef-hat" to="assistant">Køkkenchefen</B></div>
   </div>
  </>
@@ -136,10 +135,10 @@ function EditMeal({date,meal,close}:{date:string,meal?:Meal,close:()=>void}){
    <label>Vælg ret<select value={recipe} onChange={e=>{setRecipe(e.target.value);if(!meal)setServings(options.find(r=>r.id===e.target.value)?.servings||1)}}>
     {options.map(r=><option key={r.id} value={r.id}>{r.title}{r.demo?' · Eksempel':''}</option>)}
    </select></label>
-   {selected&&<div className="row"><Pic r={selected} cls="w-thumb"/><Count value={servings} set={setServings}/></div>}
+   {selected&&<div className="row"><Pic r={selected} cls="w-thumb"/><PortionStepper value={servings} onChange={setServings}/></div>}
    {selected&&<div className="callout">{missing.length?'Til denne ret mangler du eller skal tjekke '+missing.map(quantityText).join(', ')+'.':'Du har ingredienserne til denne ret.'} Den samlede indkøbsliste tager også højde for de andre måltider.</div>}
    <Check value={lock} set={setLock}>Lås måltidet</Check>
-   <div className="row"><B c="primary" icon="check" disabled={busy||!selected||!ready(selected)} on={()=>void commit()}>{meal?'Gem ændringer':'Tilføj til madplan'}</B>
+   <div className="row"><B c="primary" icon="meal-plan" disabled={busy||!selected||!ready(selected)} on={()=>void commit()}>{meal?'Gem ændringer':'Tilføj til madplan'}</B>
     {meal&&<B icon="trash-2" on={()=>void commit(true)} disabled={busy}>Fjern måltid</B>}
     <B on={close}>Annullér</B></div>
   </>}
@@ -152,31 +151,23 @@ function Schedule({dates,meals}:{dates:string[],meals:Meal[]}) {
  const planned=meals.find(m=>m.date===today() && !m.done)||meals.find(m=>!m.done&&m.date>=today())||meals.find(m=>!m.done)
  const highlight=planned&&d.recipes.find(r=>r.id===planned.recipeId)
  return <div className="split">
-  <Box title="Ugens aftensmad">
+  <Box title="Ugens aftensmad" cls="mk-schedule">
    {dates.flatMap(date=>{
     const forDay=meals.filter(m=>m.date===date)
-    return (forDay.length?forDay:[undefined]).map(m=>{
+    return (forDay.length?forDay:[undefined]).map((m,index)=>{
      const r=m&&d.recipes.find(r=>r.id===m.recipeId)
-     const active=m&&d.cook?.mealId===m.id
-     const caption=[date===today()?'I dag':'',m?.done?'Tilberedt':active?'I gang':'',m&&r?.minutes?r.minutes+' min.':'',m?m.servings+' pers.':'Ingen planer endnu',r?.demo?'Eksempel':''].filter(Boolean).join(' · ')
-     return <div key={m?.id||date} className="line w-row">
-      <button className="w-day" onClick={()=>r&&m?go(active?'cook':'recipe',active?'':m.done?r.id:r.id+'~'+m.id):choose({date,meal:m})}>
-       <span className={'w-date '+(date===today()?'now':'')}><small>{shortDay(date)}</small><b>{clock(date).getDate()}</b></span>
-       {r?<Pic r={r} cls="w-thumb"/>:<span className="tileIcon"><Icon name="plus"/></span>}
-       <span className="w-copy"><strong>{r?.title||'Tilføj en ret'}</strong><small>{caption}</small></span>
-      </button>
-      {m&&!m.done&&!active&&<span className="w-actions">
-       {!m.locked&&<B c="bare" title={'Byt '+r?.title+' '+longDay(date)} icon="refresh-cw" on={()=>choose({date,meal:m})}/>}
-       <button className={'iconbtn '+(m.locked?'soft':'bare')} aria-pressed={!!m.locked} aria-label={(m.locked?'Lås op for ':'Lås ')+r?.title+' '+longDay(date)}
-        onClick={()=>void put({meals:d.meals.map(x=>m.id===x.id?{...x,locked:!x.locked}:x)},m.locked?'Måltidet er låst op':'Måltidet er låst')}>
-        <Icon name={m.locked?'lock':'unlock'} size={18}/></button>
-      </span>}
-      {m?.done&&<Icon name="check-circle"/>}
-     </div>
+     const active=!!m&&d.cook?.mealId===m.id
+     const edit=()=>choose({date,meal:m})
+     return <MealSlot key={m?.id||date} date={date} day={longDay(date)} short={shortDay(date)}
+      current={date===today()} tomorrow={date===offset(today(),1)} meal={m} recipe={r} active={active}
+      onOpen={()=>r&&m?go(active?'cook':'recipe',active?'':m.done?r.id:r.id+'~'+m.id):edit()}
+      onSwap={edit}
+      onLock={locked=>{if(m)void put({meals:d.meals.map(x=>m.id===x.id?{...x,locked}:x)},locked?'Måltidet er låst':'Måltidet er låst op')}}
+      onAdd={m&&index===forDay.length-1?()=>choose({date}):undefined}/>
     })
    })}
-   <div className="stack">
-    <small>Lås de retter, du vil beholde, når planen ændres. Tryk på pilene ved en ret for at bytte den eller rette antallet.</small>
+   <div className="stack mk-plan-hint">
+    <small>Lås de retter, du vil beholde. Brug pilene til at bytte en ret eller rette antallet. Med plus kan du tilføje flere retter på samme dag.</small>
     {d.mode['Indkøb']==='Manuel'&&<small>Du har valgt manuel indkøbsliste. Tilvælg måltiderne under Indkøb.</small>}
    </div>
    {selection&&<EditMeal {...selection} close={()=>choose(undefined)}/>}
@@ -184,10 +175,9 @@ function Schedule({dates,meals}:{dates:string[],meals:Meal[]}) {
   <div className="stack">
    {planned && highlight ? <Box title={planned.date===today()?'I aften':longDay(planned.date)}>
     <div className="stack"><Pic r={highlight} cls="w-picture"/><h3>{highlight.title}</h3><div className="row"><B c="primary" icon="book-open" to="recipe" id={highlight.id+'~'+planned.id}>Se opskrift</B></div></div>
-   </Box>:<Box title="Hvad skal vi spise?"><div className="stack">
-    <p>Vælg en dag for at tilføje en ret fra kogebogen. Eller lad dine råvarer afgøre, hvad du skal lave.</p>
-    <div className="row"><B c="primary" icon="utensils" to="matches">Hvad kan jeg lave?</B><B to="add" icon="plus">Tilføj opskrift</B></div>
-   </div></Box>}
+   </Box>:<IllustratedEmpty art="plan" title="Hvad skal vi spise?" actions={<>
+    <B c="primary" icon="match-recipe" to="matches">Hvad kan jeg lave?</B><B to="add" icon="book-add">Tilføj opskrift</B>
+   </>}>Vælg en dag for at tilføje en ret fra kogebogen. Eller lad dine råvarer afgøre, hvad du skal lave.</IllustratedEmpty>}
    <Shared meals={meals} stock={d.stock}/>
   </div>
  </div>
@@ -236,14 +226,14 @@ function Domino({dates,meals}:{dates:string[],meals:Meal[]}) {
         {stock.some(s=>s.amount!==0)?<div>
          <h3>Brug først i denne plan</h3>
          <div className="w-shelf">{stock.filter(s=>s.amount!==0).map(s=><label key={s.id} className="line w-row">
-          <span className="tileIcon"><Icon name={/æg/i.test(s.name)?'egg':({'Mejeri og æg':'milk','Kød og fisk':'beef','Frugt og grønt':'carrot','Bagning':'wheat','Frost':'snowflake'} as Record<string,string>)[department(s.name)]||'package'}/></span>
+          <span className="tileIcon"><FoodIcon name={s.name}/></span>
           <span className="w-copy"><strong>{s.name}</strong><small>{s.confirmed&&s.amount!==null?fmt(s.amount,s.unit)+' tilbage':'Tjek hjemme'} · {s.place}</small></span>
           <input type="checkbox" checked={chosen.includes(s.id)} onChange={e=>setChosen(e.target.checked?[...chosen,s.id]:chosen.filter(id=>id!==s.id))}/>
          </label>)}</div>
         </div>:<p>Du har ingen registrerede råvarer. Forslaget bygger på din kogebog.</p>}
-        <div className="row"><B icon="utensils" to="matches">Se passende retter</B><B to="fridge" icon="refrigerator">Vælg andre varer</B></div>
+        <div className="row"><B icon="match-recipe" to="matches">Se passende retter</B><B to="fridge" icon="pantry">Vælg andre varer</B></div>
        </>}
-     <div className="row"><B icon="calendar-days" to="plan" id={dates[0]}>Se madplan</B></div>
+     <div className="row"><B icon="meal-plan" to="plan" id={dates[0]}>Se madplan</B></div>
     </div>
    </Box>
    <Shared meals={approved} stock={stock} photo/>
@@ -263,7 +253,7 @@ function Domino({dates,meals}:{dates:string[],meals:Meal[]}) {
      </div>
     })}</div>:<p>Ingen måltider i denne uge.</p>}
     {missing.length>0&&<details><summary className="w-subtle">{missing.length} varer at købe eller tjekke</summary>{missing.map(n=><div key={n.key} className="line"><strong>{n.name}</strong><span>{fmt(n.amount,n.unit)} {n.check?'· Tjek hjemme':''}</span></div>)}</details>}
-    {edit&&(unchanged?<p className="callout">Ingen ændringer valgt til madplanen.</p>:<B c="primary" icon="calendar-days" on={()=>void apply()} disabled={busy}>{mode==='Automatisk'?'Planlæg automatisk':'Gem forslag i madplanen'}</B>)}
+    {edit&&(unchanged?<p className="callout">Ingen ændringer valgt til madplanen.</p>:<B c="primary" icon="meal-plan" on={()=>void apply()} disabled={busy}>{mode==='Automatisk'?'Planlæg automatisk':'Gem forslag i madplanen'}</B>)}
    </div>
   </Box>
  </div>
@@ -286,7 +276,7 @@ function Week({generate}:{generate:boolean}){
      <B icon="chevron-right" title="Næste uge" on={()=>move(offset(start,7))}/>
     </div>
     {start!==monday(today())&&<B c="bare" on={()=>move(today())}>Denne uge</B>}
-    {!generate&&<><B to="domino" id={start} icon="sparkles" c="soft">Køleskabsdomino</B><B to="list" icon="shopping-basket" c="primary">Se indkøbsliste</B></>}
+    {!generate&&<><B to="domino" id={start} icon="domino" c="soft">Køleskabsdomino</B><B to="list" icon="shopping-list" c="primary">Se indkøbsliste</B></>}
    </div>
    {generate?<Domino dates={dates} meals={meals}/>:<Schedule dates={dates} meals={meals}/>}
   </div>
