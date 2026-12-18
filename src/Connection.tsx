@@ -176,8 +176,13 @@ export default function Connection(){
           {message&&<div role="status" className="callout">{message}</div>}
           {!remote&&alert}
         </div></Box>}
-        <Box title="AI og billedanalyse"><div className="stack">{pages?<p>På GitHub bruges lokal tekstgenkendelse. En valgfri billedmodel kræver en server med adgang til modellen.</p>:<>
-          <div className="between"><strong>AI-tjeneste</strong><span className={'pill '+(!status?.ai?'warn':'')}>{status?.ai?'Konfigureret':'Ikke tilsluttet'}</span></div>
+        <Box title="AI og billedanalyse"><div className="stack">
+          <span className="pill"><strong>På enheden</strong></span>
+          <p>Find råvarer med eller uden etiketter. De indbyggede billedmodeller og dansk tekstgenkendelse kører lokalt uden abonnement. Dine køleskabsfotos bliver i browseren.</p>
+          <B to="fridgeScan" icon="scan-line">Scan køleskab</B>
+          <details><summary>Om genkendelsen</summary><p>Vælg Nærbillede til én vare eller Flere varer til en hel hylde. Modellerne kan tage fejl, især ved emballage og delvist skjulte varer. Du vælger, hvad der gemmes. Et foto kan ikke afgøre restmængde eller holdbarhed.</p><a href={import.meta.env.BASE_URL+'vision/info.html'} target="_blank" rel="noreferrer">Modeller og licenser</a></details>
+          {pages?<p>En ekstern model er valgfri og kræver en separat server.</p>:<>
+          <div className="between"><strong>Ekstern AI-tjeneste</strong><span className="pill">{status?.ai?'Konfigureret':'Ikke tilsluttet'}</span></div>
           {status?.ai?<><p>Modellen på {status.provider} modtager kun det, du aktivt vælger at analysere. En test sender en kort tekst uden personlige oplysninger. Din udbyder kan tage betaling.</p>
             <div><B icon="sparkles" disabled={!!busy} on={testAI}>Test AI-forbindelse</B></div>
             {modelText&&<div role="status" className="callout">{modelText}</div>}</>:

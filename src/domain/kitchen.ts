@@ -21,7 +21,25 @@ export function quantity(i:Ingredient,upper:boolean) {
   return {key,unit,n,pack:pack ? round(pack*factor) : undefined}
 }
 
-export function needs(recipes:Recipe[],meals:Meal[],stock:Stock[],upper=true):Need[] {
+type Entry={unit:string,amount:number|null,pack?:number,first:boolean}
+type Inventory=Map<string,Entry[]>
+/** Build once per pantry snapshot. Missing amounts never supply credit. */
+export function inventory(stock:Stock[]):Inventory {
+  const index:Inventory=new Map(),seen=new Set<string>()
+  for(const item of stock) {
+    if(seen.has(item.id))continue
+    seen.add(item.id)
+    const key=foodKey(item.name),[unit,k]=baseUnit(item.unit)
+    const items=index.get(key)??[]
+    const amount=item.amount===0?0:item.confirmed&&item.amount!==null?item.amount*k:null
+    items.push({unit,amount,first:item.first,pack:item.pack&&item.pack>0?round(item.pack*k):undefined})
+    index.set(key,items)
+  }
+  return index
+}
+
+/** Unallocated recipe quantities are reusable while trying different days. */
+export function requirements(recipes:Recipe[],meals:Meal[],upper=true):Need[] {
   const selected=new Map(recipes.map(r=>[r.id,r]))
   const pending=new Map<string,Need>()
   const seen=new Set<string>()
@@ -45,33 +63,37 @@ export function needs(recipes:Recipe[],meals:Meal[],stock:Stock[],upper=true):Ne
       else if(n!==null && source.amount!==null) source.amount=round(source.amount+n)
     }
   }
-  for(const row of pending.values()) {
-    if(row.total===null) continue
+  return [...pending.values()].sort((a,b)=>a.department.localeCompare(b.department,'da')||a.name.localeCompare(b.name,'da'))
+}
+
+export function allocate(rows:Need[],stock:Inventory):Need[] {
+  return rows.map(source=>{
+    const row={...source}
+    if(row.total===null) return row
     const name=foodKey(row.name)
     let available=0
-    const seenStock=new Set<string>()
-    for(const item of stock) {
-      if (seenStock.has(item.id) || name!==foodKey(item.name)) continue
-      seenStock.add(item.id)
-      const [unit,factor]=baseUnit(item.unit)
-      if(unit===row.unit && item.pack && item.pack>0) row.pack=round(item.pack*factor)
-      if(item.amount===null || !item.confirmed || unit!==row.unit) {
+    for(const item of stock.get(name)??[]) {
+      if(item.unit===row.unit && item.pack) row.pack=item.pack
+      if(item.amount===null || item.unit!==row.unit) {
         if(item.amount!==0) row.check=true
         continue
       }
-      if(item.amount>0) available+=item.amount*factor
+      if(item.amount>0) available+=item.amount
     }
     row.used=round(Math.min(row.total,available))
     row.amount=round(Math.max(0,row.total-row.used))
     if(row.amount===0) row.check=false
-  }
-  return [...pending.values()].sort((a,b)=>a.department.localeCompare(b.department,'da')||a.name.localeCompare(b.name,'da'))
+    return row
+  })
+}
+export function needs(recipes:Recipe[],meals:Meal[],stock:Stock[],upper=true):Need[] {
+  return allocate(requirements(recipes,meals,upper),inventory(stock))
 }
 
 export const forRecipe=(r:Recipe,stock:Stock[])=>needs([r],[{id:r.id,recipeId:r.id,servings:r.servings||1,date:''}],stock)
-export function firstMatch(r:Recipe,stock:Stock[]) {
-  const first=new Set(stock.filter(item=>item.first && item.amount!==0).map(item=>foodKey(item.name)))
-  return [...new Set(r.ingredients.filter(i=>i.amount!==0 && first.has(foodKey(i.name))).map(i=>i.name))]
+export function firstMatch(r:Recipe,stock:Stock[]|Inventory) {
+  const index=Array.isArray(stock)?inventory(stock):stock
+  return [...new Set(r.ingredients.filter(i=>i.amount!==0 && index.get(foodKey(i.name))?.some(s=>s.first&&s.amount!==0)).map(i=>i.name))]
 }
 
 /** Work in the same dimension as the grocery list, then write each remainder

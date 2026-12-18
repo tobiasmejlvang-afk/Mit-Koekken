@@ -16,8 +16,8 @@ const media = new Map(Object.entries({
   '.css':'text/css; charset=utf-8', '.webmanifest':'application/manifest+json', '.json':'application/json; charset=utf-8',
   '.svg':'image/svg+xml', '.png':'image/png', '.webp':'image/webp', '.ico':'image/x-icon', '.jpg':'image/jpeg',
   '.jpeg':'image/jpeg', '.avif':'image/avif', '.woff':'font/woff', '.woff2':'font/woff2', '.ttf':'font/ttf',
-  '.wasm':'application/wasm', '.gz':'application/gzip', '.traineddata':'application/octet-stream',
-  '.bcmap':'application/octet-stream', '.pfb':'application/octet-stream', '.txt':'text/plain; charset=utf-8',
+  '.wasm':'application/wasm', '.gz':'application/gzip', '.traineddata':'application/octet-stream', '.onnx':'application/octet-stream',
+  '.bcmap':'application/octet-stream', '.pfb':'application/octet-stream', '.txt':'text/plain; charset=utf-8', '.bin':'application/octet-stream',
   '.wav':'audio/wav', '.mp3':'audio/mpeg',
 }))
 

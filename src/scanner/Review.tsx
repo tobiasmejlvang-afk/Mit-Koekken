@@ -1,10 +1,11 @@
-import {useMemo,useRef,useState} from 'react'
+import {useEffect,useMemo,useRef,useState} from 'react'
 import {Icon} from '../ui'
 import {parseRecipe} from '../domain'
 import {emptyStock,type Recipe,type Stock} from '../types'
 import {places} from './Capture'
 import {normalized,quantityText,quantityValue,type Finding} from './labels'
 import type {Page} from './media'
+import {inspect,type Hit,type Evidence} from './vision'
 
 function Photos({pages}:{pages:Page[]}) {
   const [index,show]=useState(0)
@@ -93,19 +94,98 @@ export function Review({item,change,edit,go,recipes}:ReviewProps){
   </div>
 }
 
-type Item=Finding & {id:string,checked:boolean,first:boolean,place:string,date:string,remaining:string,packageText:string,target:string,targetUpdated?:number}
+type Item=Finding & {id:string,checked:boolean,first:boolean,place:string,date:string,remaining:string,packageText:string,target:string,targetUpdated?:number,hits?:Hit[]}
 export const newItem=(place:string,f:Finding={name:'',pack:null,unit:'',sources:[],raw:[]}):Item=>({
   ...f,id:crypto.randomUUID(),checked:true,first:false,place,date:'',remaining:'',packageText:quantityText(f.pack),target:''
 })
-export type Selection={pages:Page[],texts:string[],items:Item[],place:string,model:boolean}
+export type Selection={pages:Page[],texts:string[],items:Item[],place:string,model:boolean,vision?:Evidence}
+function VisionGallery({info,items,focus,select,add}:{add:(h:Hit)=>void,info:Evidence,items:Item[],focus:number,select:(i:number)=>void}){
+  const [page,set]=useState(0)
+  const [detail,edit]=useState(false)
+  const [center,point]=useState({x:.5,y:.5})
+  const [width,size]=useState(.36)
+  const [status,tell]=useState('')
+  const [result,offer]=useState<Hit>()
+  const pending=useRef<AbortController|null>(null)
+  useEffect(()=>()=>pending.current?.abort(),[])
+  const x=Math.max(0,Math.min(1-width,center.x-width/2))
+  const y=Math.max(0,Math.min(1-width,center.y-width/2))
+  function clear(){
+    pending.current?.abort();pending.current=null
+    tell('');offer(undefined)
+  }
+  async function zoom(){
+    clear()
+    const c=pending.current=new AbortController()
+    const src=info.pictures[page]
+    const crop={left:x*100,top:y*100,right:Math.max(0,(1-x-width)*100),bottom:Math.max(0,(1-y-width)*100)}
+    try{
+      const data=await inspect([{src,preview:src,name:'Udsnit',id:'focus',rot:0,crop,layer:'',brightness:100}],'close',()=>tell('Undersøger udsnit …'),c.signal)
+      if(c.signal.aborted)return
+      const h=data.hits[0]
+      if(h)offer({...h,x:x+h.x*width,y:y+h.y*width,w:h.w*width,h:h.h*width,page})
+      tell(h?'Forslag til udsnittet':'Intet sikkert forslag. Flyt rammen, eller prøv et andet udsnit.')
+    }catch(e){if(!c.signal.aborted)tell(e instanceof Error?e.message:'Prøv igen.')}
+    finally{if(pending.current===c)pending.current=null}
+  }
+  const current=items[focus]
+  const images=info.pictures
+  const visible=items.flatMap((row,i)=>(row.hits||[]).filter(h=>h.page===page).map(h=>({h,i})))
+  return <div className="stack">
+    <div className="between"><h2>På billedet</h2><span className="pill"><Icon name="sparkles" size={16}/>Lokal AI</span></div>
+    {images.length>1&&<div className="row">{images.map((_,i)=><button type="button" className={'chip '+(page===i?'active':'')} aria-pressed={page===i} key={i} onClick={()=>{clear();set(i);select(-1)}}>Foto {i+1}</button>)}</div>}
+    <div className="visionPhoto"><img src={images[page]} alt={'Dit scannede udsnit, foto '+(page+1)}/>
+      {detail?<button type="button" className="cropTarget" aria-label="Placér udsnit med et tryk eller piletasterne" onClick={e=>{
+        if(!e.detail)return
+        const rect=e.currentTarget.getBoundingClientRect()
+        clear();point({x:(e.clientX-rect.left)/rect.width,y:(e.clientY-rect.top)/rect.height})
+      }} onKeyDown={e=>{
+        if(!['ArrowLeft','ArrowUp','ArrowDown','ArrowRight'].includes(e.key))return
+        e.preventDefault();clear()
+        const clamp=(n:number)=>Math.max(width/2,Math.min(1-width/2,n))
+        point({x:clamp(center.x+(e.key==='ArrowRight'?.05:e.key==='ArrowLeft'?-.05:0)),y:clamp(center.y+(e.key==='ArrowDown'?.05:e.key==='ArrowUp'?-.05:0))})
+      }}><span className="visionBox isChosen" style={{left:x*100+'%',top:y*100+'%',width:width*100+'%',height:width*100+'%'}}/></button>:visible.map(({h,i},j)=><div key={j} className={'visionBox '+(focus===i?'isChosen':focus>=0?'subdued':'')} style={{left:h.x*100+'%',top:h.y*100+'%',width:h.w*100+'%',height:h.h*100+'%'}} aria-hidden="true"><span>{i+1}</span></div>)}
+    </div>
+    {detail?<div className="stack">
+      <small>Tryk på varen i billedet, eller flyt rammen med piletasterne. Få hele varen med.</small>
+      <label>Udsnittets størrelse<input type="range" min="14" max="90" value={Math.round(width*100)} onChange={e=>{clear();size(Number(e.target.value)/100)}}/></label>
+      <div className="row"><button type="button" className="btn primary" disabled={!!pending.current} onClick={zoom}>Undersøg udsnit</button>
+      <button type="button" className="btn outline" onClick={()=>{clear();edit(false)}}>Annullér</button></div>
+      <div role="status">{status}</div>
+      {result&&<button type="button" className="btn primary" onClick={()=>{add(result);clear();edit(false)}}>Vis {result.name} i udvalget</button>}
+    </div>:<button className="btn outline" type="button" onClick={()=>{edit(true);select(-1)}}><Icon name="zoom-in"/>Undersøg én vare på fotoet</button>}
+    {!detail&&<><div className="row visionMarks">{items.map((item,i)=>item.hits?.some(h=>h.page===page)&&<button type="button" className={'chip '+(focus===i?'active':'')} aria-pressed={focus===i} key={item.id} onClick={()=>select(focus===i?-1:i)}>{i+1} · {item.name||'Uden navn'}</button>)}</div>
+    {focus>=0&&current&&<button type="button" className="btn outline" onClick={()=>document.getElementById('vare-'+current.id)?.focus()}>Gå til {current.name||'varen'}<Icon name="arrow-right"/></button>}
+    <small>{visible.length?'Tryk på et navn for at fremhæve varen. Markeringerne er forslag.':'Ingen tydelige fund på dette foto. Prøv et nærmere udsnit i godt lys.'} {info.mode==='close'?'Nærbilledet vurderes som én vare.':''}</small></>}
+    <small>{images.length} {images.length===1?'foto':'fotos'} · {(info.ms/1000).toLocaleString('da-DK',{maximumFractionDigits:2})} sek.{info.cached>0?' · '+info.cached+' genbrugt':''} · Kun på enheden</small>
+  </div>
+}
 type ConfirmProps={value:Selection,change:(x:Item[])=>void,saveStock:(items:Stock[])=>void,go:(p:string)=>void,stock:Stock[]}
 export function Confirm({value,change,saveStock,go,stock}:ConfirmProps){
-  const {items,pages,texts,place}=value
+  const {items,pages,texts,place,vision}=value
+  const [focus,select]=useState(-1)
   const source=useRef<HTMLDivElement>(null)
   const list=useRef<HTMLDivElement>(null)
   const [error,setError]=useState('')
   const ready=items.filter(v=>v.checked)
   const existing=(name:string)=>stock.filter(v=>normalized(v.name)===normalized(name))
+  function addHit(hit:Hit){
+    const i=items.findIndex(v=>normalized(v.name)===hit.name)
+    if(i===-1){
+      change([...items,{...newItem(place),checked:false,name:hit.name,hits:[hit],sources:[hit.page+1]}])
+      select(items.length)
+    }else{
+      const old=items[i]
+      const hits=(old.hits||[]).filter(h=>{
+        if(h.page!==hit.page)return true
+        const w=Math.min(h.x+h.w,hit.x+hit.w)-Math.max(h.x,hit.x)
+        const height=Math.min(h.y+h.h,hit.y+hit.h)-Math.max(h.y,hit.y)
+        return w<=0||height<=0||w*height<.55*Math.min(h.w*h.h,hit.w*hit.h)
+      })
+      modify(old.id,{hits:[hit,...hits],sources:[...new Set([...old.sources,hit.page+1])]})
+      select(i)
+    }
+  }
   function modify(id:string,patch:Partial<Item>){
     setError('')
     change(items.map(v=>v.id===id?{...v,...patch}:v))
@@ -131,17 +211,20 @@ export function Confirm({value,change,saveStock,go,stock}:ConfirmProps){
     }
     saveStock(out)
   }
-  return <div className="split">
+  return <div className={'split'+(vision?' visionResult':'')}>
     <div className="card stack" ref={list} tabIndex={-1}>
       <div className="between"><h2>Dit udvalg</h2><button className="btn outline scanJump" onClick={()=>source.current?.focus()}><Icon name="image"/>Se fotos</button></div>
       <p className="muted">Vælg det, du har. Kun den rest, du selv skriver, kan trækkes fra indkøb. Lad resten stå tom, hvis du er i tvivl.</p>
-      {!items.length&&<p className="callout" role="status">Ingen sikre varenavne fundet. Tilføj varer manuelt eller tag et nærbillede af etiketten.</p>}
-      {items.map((v,i)=><div className="stack scanStock" key={v.id}>
+      {vision?.warning&&<p className="callout warn">{vision.warning}</p>}
+      {!items.length&&<p className="callout" role="status">Ingen tydelige forslag. Tilføj varer manuelt, eller prøv et nærbillede af én vare.</p>}
+      {vision&&items.length>0&&<div className="between"><strong>{ready.length} af {items.length} valgt</strong><button className="textlink" onClick={()=>change(items.map(v=>({...v,checked:ready.length!==items.length})))}>{ready.length===items.length?'Fravælg alle':'Vælg alle'}</button></div>}
+      {items.map((v,i)=><div className={'stack scanStock'+(vision&&focus===i?' visionFocus':'')} key={v.id}>
         <div className="row">
-          <label className="row"><input type="checkbox" checked={v.checked} onChange={e=>modify(v.id,{checked:e.target.checked})} aria-label={'Medtag vare '+(i+1)}/>{i+1}.</label>
+          <label className="row"><input id={'vare-'+v.id} type="checkbox" checked={v.checked} onChange={e=>modify(v.id,{checked:e.target.checked})} aria-label={'Medtag vare '+(i+1)}/>{i+1}.</label>
           <input style={{flex:1}} aria-label={'Råvare '+(i+1)} value={v.name} maxLength={120} placeholder="Råvare" onChange={e=>modify(v.id,{name:e.target.value,target:''})}/>
         </div>
-        {!!v.sources.length&&<small>{value.model?'Billedforslag':('Foto '+[...new Set(v.sources)].join(', '))} · {v.raw.join(' / ')}</small>}
+        {!!v.hits?.length&&<div className="row"><span className="pill">Billedforslag</span><small>{v.hits[0].name} · foto {[...new Set(v.hits.map(h=>h.page+1))].join(', ')}</small></div>}
+        {!!v.raw.length&&<small>{value.model?'Billedforslag':('Foto '+[...new Set(v.sources)].join(', '))} · {v.raw.join(' / ')}</small>}
         {v.sources.length>1&&<p className="callout">{v.sources.length} fund er samlet som én vare. Angiv den samlede rest, eller tilføj en ekstra vare.</p>}
         {v.checked&&<>
           <div className="row">
@@ -168,12 +251,12 @@ export function Confirm({value,change,saveStock,go,stock}:ConfirmProps){
       </div>
     </div>
     <div className="card stack scanAside" ref={source} tabIndex={-1}>
-      <Photos pages={pages}/>
+      {vision?<VisionGallery info={vision} items={items} focus={focus} select={select} add={addHit}/>:<Photos pages={pages}/>}
       <button className="btn outline scanJump" onClick={()=>list.current?.focus()}><Icon name="chevron-up"/>Tilbage til udvalget</button>
       <small>Vælg en ny vinkel for at tjekke mængder. Billederne bruges kun til gennemgangen.</small>
-      <details className="scanCrop"><summary>{value.model?'Forslag fra billedmodellen':'Aflæst tekst på etiketter'}</summary>
+      {texts.length>0&&<details className="scanCrop"><summary>{value.model?'Forslag fra billedmodellen':'Aflæst tekst på etiketter'}</summary>
         {texts.map((text,i)=><div key={i}><strong>{!value.model?'Foto '+(i+1):'Forslag'}</strong><p style={{whiteSpace:'pre-wrap'}}>{text||'Ingen læsbar tekst'}</p></div>)}
-      </details>
+      </details>}
       <button className="btn outline" onClick={()=>go('fridgeScan')}><Icon name="camera"/>Tag nyt billede</button>
     </div>
   </div>

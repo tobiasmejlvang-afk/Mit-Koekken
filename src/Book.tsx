@@ -1,7 +1,7 @@
-import {useState} from 'react'
+import {useState,useMemo} from 'react'
 import {B,Head,Empty,Box,Field,Icon,Meta,Pic,Tile,Check,Select,today,useKitchen} from './ui'
 import {type Recipe} from './types'
-import {filters,matches} from './domain'
+import {filters,searchIndex,searchRecipes} from './domain/search'
 import {examples} from './examples'
 import {Assistant,Detail,Version} from './Detail'
 import brand from '../brand.json'
@@ -49,9 +49,13 @@ function Library({recipes}:{recipes:Recipe[]}){
  const [bulk,mark]=useState<string[]>([]),[dest,choose]=useState(''),[mode,multi]=useState(false)
  function update(s:string){setQ(search=s);apply(selected=filters(s))}
  function toggle(f:string){apply(selected=all.includes(f)?all.filter(t=>t!==f):[...all,f])}
- const visible=recipes.filter(x=>(!group||x.collection===group)&&all.every(f=>f==='Favoritter'?x.favorite:f==='Mine egne'?!x.demo:f==='Eksempler'?x.demo:matches(x,[f])))
- if(order==='Titel')visible.sort((a,b)=>a.title.localeCompare(b.title,'da'))
- if(order==='Kortest tid')visible.sort((a,b)=>(a.minutes??Infinity)-(b.minutes??Infinity))
+ const index=useMemo(()=>searchIndex(recipes),[recipes])
+ const visible=useMemo(()=>{
+   const results=searchRecipes(group?recipes.filter(x=>x.collection===group):recipes,all,index)
+   if(order==='Titel')results.sort((a,b)=>a.title.localeCompare(b.title,'da'))
+   if(order==='Kortest tid')results.sort((a,b)=>(a.minutes??Infinity)-(b.minutes??Infinity))
+   return results
+ },[recipes,group,all,index,order])
  const common=['Favoritter','Under 30 min','Vegetarisk','Frokost','Aftensmad','Morgenmad']
  const tags=Array.from(new Set([...all,...common,...(more?['Mine egne','Eksempler',...recipes.flatMap(r=>r.tags)]:[])]))
  function batch(archive=false){put({recipes:d.recipes.map(x=>bulk.includes(x.id)?archive?{...x,archived:true}:{...x,collection:dest}:x)},archive?'Opskrifter arkiveret':'Samling opdateret');mark([]);multi(false)}
@@ -70,7 +74,7 @@ function Library({recipes}:{recipes:Recipe[]}){
 }
 export default function Book(){
  const {page,id,d,put,go}=useKitchen(),[name,type]=useState(''),[manage,change]=useState('')
- const recipes=d.recipes.filter(x=>!x.archived).sort((a,b)=>Number(!!a.demo)-Number(!!b.demo))
+ const recipes=useMemo(()=>d.recipes.filter(x=>!x.archived).sort((a,b)=>Number(!!a.demo)-Number(!!b.demo)),[d.recipes])
  const [key,mealId]=id.split('~'),r=d.recipes.find(x=>x.id===key)
  if(page==='home'||page==='welcome')return <Home recipes={recipes}/>
  if(page==='assistant')return <Assistant/>

@@ -1,0 +1,28 @@
+task: detect
+base_model: yolo11n.pt
+dataset:
+  name: fridge-food-images
+  version: 14
+  source: https://universe.roboflow.com/fridge-dataset/fridge-food-images/dataset/14
+  license: CC-BY-4.0
+  classes: 30
+epochs: 80
+patience: 0
+batch: 8
+image_size: 640
+device: mps
+workers: 0
+pretrained: true
+optimizer: auto
+seed: 0
+deterministic: true
+amp: true
+validation_split: val
+framework:
+  ultralytics: 8.4.84
+  torch: 2.12.1
+export:
+  format: onnx
+  opset: 19
+  simplify: true
+  dynamic: false

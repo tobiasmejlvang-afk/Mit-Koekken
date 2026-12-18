@@ -37,3 +37,26 @@
 @media(min-width:841px){.scanAside{position:sticky;top:12px;max-height:92vh;overflow:auto}}
 @media(max-width:680px){.scanRoot div.scanStart{min-height:330px}.scanStart .stack{padding:8px}.scanPage img{width:36px}.scanRoot .scanSheet{max-height:210px}.scanRoot .scanPreview,.scanRoot .scanPhoto{padding:8px}.scanPage{padding:6px}.scanRoot .scanPage+button{flex-shrink:0}}
 
+.scanStart.fridgeWelcome{background-size:cover;background-position:center}
+.visionChoice{background:var(--soft);border-radius:18px;padding:14px}
+.visionModes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px;background:var(--card);border-radius:15px}
+.visionModes button{display:flex;align-items:center;justify-content:center;gap:6px;border-radius:12px;padding:8px 4px;min-height:48px;color:inherit;font-weight:650;font-size:.92em;line-height:1.2}
+.visionModes button[aria-pressed=true]{background:#153f33;color:#fffaf0;box-shadow:0 2px 6px #152f231f}
+.visionModes button svg{width:20px;flex-shrink:0}
+.visionPhoto{position:relative;overflow:hidden;border-radius:14px;background:#1a2e25;isolation:isolate}
+.visionPhoto img{display:block;width:100%;height:auto}
+.visionPhoto .cropTarget{position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent;cursor:crosshair;overflow:hidden}
+.visionPhoto .cropTarget:focus-visible{outline:3px solid #ffdc93;outline-offset:-4px}
+.visionResult input[type=range]{display:block;width:100%;min-height:44px}
+.visionBox{position:absolute;border:2px solid #ffdc93;box-shadow:0 0 0 1px #3428158a,inset 0 0 0 1px #34281580;border-radius:10px;pointer-events:none}
+.visionBox span{display:grid;place-items:center;position:absolute;top:-2px;left:-2px;min-width:24px;height:24px;padding:0 4px;border-radius:9px 2px 9px 2px;font:bold 14px/1 system-ui;background:#ffdc93;color:#1c342a}
+.visionBox.subdued{opacity:.22}
+.visionBox.isChosen{border-color:#f6fff8;box-shadow:0 0 0 100vmax #081d1977;z-index:1}
+.visionBox.isChosen span{background:#f6fff8}
+.visionFocus{border-top-color:transparent;border-radius:12px;background:var(--soft);box-shadow:0 0 0 8px var(--soft);scroll-margin-top:80px}
+.visionMarks:empty{display:none}
+.visionMarks .chip{min-height:44px;max-width:100%;overflow-wrap:anywhere;white-space:normal}
+.visionResult input[type=checkbox]{scroll-margin-block:110px}
+@media(max-width:840px){.visionResult .scanAside{order:-1}.visionResult .scanJump{display:none!important}}
+@media(max-width:450px),(min-width:841px) and (max-width:1220px){.visionModes button{flex-direction:column;gap:3px;font-size:.875rem}.visionChoice{padding:10px}}
+

@@ -8,6 +8,7 @@ import {Voice} from './scanner/Voice'
 import {collectLabels} from './scanner/labels'
 import {errorText,externalImages,limitBytes,maxPages,readPages,type Page} from './scanner/media'
 import {readLocal} from './scanner/ocr'
+import {clearVision,combine,inspect,type Mode} from './scanner/vision'
 import './scanner/scan.css'
 
 type Props={page:string,go:(page:string,id?:string)=>void,data:Data,edit:(r:Recipe)=>void,saveStock:(s:Stock[])=>void}
@@ -133,6 +134,23 @@ export default function Import({page,go,data,edit,saveStock}:Props){
       }
     })
   }
+  function recognize(mode:Mode,labels:boolean){
+    run('Starter lokal billedgenkendelse …',async signal=>{
+      const vision=await inspect(pages,mode,progress,signal)
+      signal.throwIfAborted()
+      let texts:string[]=[]
+      if(labels){
+        try{ texts=(await readLocal(pages,progress,signal,true)).texts }
+        catch{ vision.warning='Etiketterne kunne ikke læses. Du kan stadig gennemgå billedforslagene.' }
+      }
+      signal.throwIfAborted()
+      const captured=combine(vision.hits,collectLabels(texts)).map(f=>({
+        ...newItem(place,f),hits:f.hits,checked:!!f.raw.length
+      }))
+      setSelection({place,pages,texts,items:captured,model:false,vision})
+      go('confirm')
+    })
+  }
   function loadText(){
     if(!link||manualLink){try{draft(text.trim(),voice?'Diktering':link&&url.trim()?url.trim():'Indsat tekst')}catch(e){warn(errorText(e))}return}
     run('Henter opskriftsdata …',async signal=>{
@@ -151,6 +169,7 @@ export default function Import({page,go,data,edit,saveStock}:Props){
   }
   const save=(rows:Stock[])=>{
     saveStock(rows)
+    clearVision()
     staging.selection=undefined
     staging.fridge=[]
   }
@@ -161,7 +180,7 @@ export default function Import({page,go,data,edit,saveStock}:Props){
       <button className="btn outline" onClick={()=>{job.current?.abort();job.current=null;progress('')}}>Afbryd</button>
     </div>}
     <fieldset disabled={!!busy}>
-      {capture?<Capture key={page} pages={pages} setPages={setPages} page={page} files={add} place={place} setPlace={v=>{staging.place=v;showPlace(v)}} provider={provider} read={read} busy={busy} error={warn} go={go}/>:
+      {capture?<Capture key={page} pages={pages} setPages={setPages} page={page} files={add} place={place} setPlace={v=>{staging.place=v;showPlace(v)}} provider={provider} read={read} recognize={recognize} busy={busy} error={warn} go={go}/>:
       page==='confirm'||page==='review'?
         page==='confirm'&&selection?<Confirm value={selection} change={items=>setSelection({...selection,items})} saveStock={save} stock={data.stock} go={go}/>:
         page==='review'&&review?<Review item={review} change={current=>setReview({...review,current})} edit={acceptRecipe} go={go} recipes={data.recipes}/>:

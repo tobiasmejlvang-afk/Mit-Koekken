@@ -1,7 +1,9 @@
 import {useState,useMemo} from 'react'
 import {B,Box,Check,Count,Empty,Head,Icon,Modal,Pic,Select,today,useKitchen} from './ui'
 import {RecipeCard} from './Book'
-import {department,domino,firstMatch,fmt,needs,priorities,rank,share} from './domain'
+import {department,domino,fmt,needs,priorities} from './domain'
+import {stockMatches,sharedDetails} from './domain/domino'
+import {filters,searchIndex,searchRecipes} from './domain/search'
 import {uid} from './types'
 import type {Meal,Need,Recipe,Stock} from './types'
 import './planning.css'
@@ -24,18 +26,18 @@ const quantityText=(n:Need)=>[fmt(n.amount,n.unit),n.name].filter(Boolean).join(
 const tabs=['Alle retter','Kan laves nu','Mangler højst to varer','Brug først']
 
 // Keep non-sensitive view choices across a round trip through recipe detail.
-let matchTab=0, minutes='', order=priorities[0], weekStart=''
+let matchTab=0, minutes='', order=priorities[0], weekStart='', pantryQuery=''
 function Matches(){
  const {d}=useKitchen()
  const [tab,setTab]=useState(matchTab)
  const [time,setTime]=useState(minutes)
  const [priority,setPriority]=useState(order)
- const rows=useMemo(()=>d.recipes.filter(r=>!r.archived).map(r=>{
-  const all=needs([r],[{id:r.id,recipeId:r.id,date:'',servings:r.servings||1}],d.stock)
-  const missing=all.filter(shortage),first=firstMatch(r,d.stock)
-  return {r,all,first,missing,score:rank(r,d.stock,priority)}
- }).sort((a,b)=>Number(!!a.r.demo)-Number(!!b.r.demo) || Number(!a.all.length)-Number(!b.all.length) || b.score-a.score || a.missing.length-b.missing.length),[d.recipes,d.stock,priority])
+ const [query,write]=useState(pantryQuery)
+ const index=useMemo(()=>searchIndex(d.recipes),[d.recipes])
+ const hits=useMemo(()=>query.trim()?new Set(searchRecipes(d.recipes,filters(query),index)):null,[query,index,d.recipes])
+ const rows=useMemo(()=>stockMatches(d.recipes,d.stock,priority),[d.recipes,d.stock,priority])
  const visible=rows.filter(({r,first,missing,all})=>{
+  if(hits&&!hits.has(r))return false
   if(time && (!r.minutes || r.minutes>Number(time))) return false
   if(tab===1)return all.length>0 && !missing.length
   if(tab===2)return all.length>0 && missing.length<=2
@@ -44,7 +46,7 @@ function Matches(){
  })
  function choose(k:number){matchTab=k;setTab(k)}
  function limit(s:string){if(/^\d{0,4}$/.test(s)){minutes=s;setTime(s)}}
- function reset(){choose(0);limit('')}
+ function reset(){choose(0);limit('');write(pantryQuery='')}
  return <>
   <Head title="Hvad kan jeg lave?" parent="fridge"/>
   <div className="find-meal stack">
@@ -54,6 +56,10 @@ function Matches(){
      <button className="w-filter" aria-pressed={time==='25'} onClick={()=>limit(time==='25'?'':'25')}>Højst 25 min.</button>
     </div>
     <B to="fridge" icon="refrigerator">Se råvarer</B>
+   </div>
+   <div className="row">
+    <div className="search grow"><Icon name="search"/><input type="search" aria-label="Søg blandt retter fra lageret" placeholder="Fx pasta eller ris uden svampe" value={query} onChange={e=>write(pantryQuery=e.target.value)}/></div>
+    {(query||time||tab!==0)&&<B c="bare" on={reset}>Ryd filtre</B>}
    </div>
    <div className="w-options">
     <label>Højst <input aria-label="Højst antal minutter" value={time} onChange={e=>limit(e.target.value)} inputMode="numeric" placeholder="Alle"/> min.</label>
@@ -71,6 +77,7 @@ function Matches(){
      <RecipeCard r={r}/>
      <small>
       {!all.length?'Tilføj ingredienser, så vi kan sammenligne med dit lager.':null}
+      {hasMissing&&all.length>missing.length&&<>{all.length-missing.length} af {all.length} råvarer dækket af lageret. </>}
       {first.length>0&&<>Brug først {first.join(', ')}. </>}
       {required.length>0&&<>Mangler {required.map(quantityText).join(', ')}. </>}
       {uncertain.length>0&&<>Tjek hjemme – {uncertain.map(quantityText).join(', ')}. </>}
@@ -88,9 +95,7 @@ function Matches(){
 
 function Shared({meals,stock,photo=false}:{meals:Meal[],stock:Stock[],photo?:boolean}){
  const {d}=useKitchen()
- const rows=needs(d.recipes,meals,stock).filter(n=>n.sources.length>1&&n.total!==null)
- const descriptions=share(d.recipes,meals,stock)
- const lines=descriptions.map(text=>({text,row:rows.find(n=>text.startsWith(n.name.charAt(0).toUpperCase()+n.name.slice(1)+' · '))!})).filter(x=>x.row)
+ const lines=useMemo(()=>sharedDetails(d.recipes,meals,stock),[d.recipes,meals,stock])
  if(!lines.length)return null
  const first=lines[0].row
  const firstRecipe=d.recipes.find(r=>r.id===meals.find(m=>m.id===first.sources[0].id)?.recipeId)

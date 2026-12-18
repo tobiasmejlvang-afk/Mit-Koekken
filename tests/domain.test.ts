@@ -2,6 +2,9 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {blank,uid,emptyStock} from '../src/types.ts'
 import {rangeLabel} from '../src/domain/units.ts'
+import {searchIndex,searchRecipes} from '../src/domain/search.ts'
+import {stockMatches,sharedDetails} from '../src/domain/domino.ts'
+import {inventory,requirements,allocate} from '../src/domain/kitchen.ts'
 import type {Data,Recipe,Cook,Stock,Meal} from '../src/types.ts'
 import {adjust,consume,department,domino,filters,firstMatch,fmt,idea,matches,needs,parseIngredient,parseRecipe,priorities,rank,scale,share,suggestTags} from '../src/domain.ts'
 
@@ -233,4 +236,67 @@ test('En bekræftelse af køb og en bekræftelse af lagerforbrug er separate',()
  assert.equal(actual.checks['mel|g'],250)
  assert.equal(skipped.checks['mel|g'],150)
  assert.equal(consume({...d,checks:{'mel|g':250}},c,true).checks['mel|g'],100)
+})
+
+test('Kombinerede danske søgefiltre, alternativer, undtagelser og tidsgrænser',()=>{
+ const a={...recipe('2 kartofler','1 fed hvidløg','2 dl fløde'),tags:['Frokost'],favorite:true}
+ const b=recipe('150 g rigatoni','3 løg','1 chili')
+ const c=recipe('200 g pasta','1 tsk. parmesan')
+ const all=[a,b,c],index=searchIndex(all)
+ const find=(s:string)=>searchRecipes(all,filters(s),index)
+ assert.deepEqual(find('vis mine favoritter med kartoffel indenfor en halv time'),[a])
+ assert.deepEqual(find('kartoffel eller pasta uden ost eller løg'),[a])
+ assert.deepEqual(find('staerk pasta med loeg under en halv time'),[b])
+ assert.deepEqual(find('frokost med floede uden ost'),[a])
+ assert.deepEqual(find('pasta med ost under tre kvarter'),[c])
+ assert.deepEqual(find('pasta under et kvarter'),[])
+ assert.deepEqual(find('pasta uden løg eller ost'),[])
+ assert.deepEqual(find('constructor'),[])
+ const updated={...a,favorite:false,ingredients:[parseIngredient('1 dl mælk')]}
+ assert.deepEqual(searchRecipes([updated],['Favoritter'],index),[])
+ assert.deepEqual(searchRecipes([updated],['Mælk'],index),[updated])
+})
+test('Lageropslag summerer kompatible mål og holder usikre pakker og dubletter ude',()=>{
+ const r=recipe('200 g mel','2 dl fløde')
+ const batch=item('mel',.1,'kg')
+ const shelf=inventory([batch,batch,item('mel',1,'dl'),item('fløde',null,'ml',{confirmed:false,pack:250}),item('fløde',50,'ml')])
+ const raw=requirements([r],[plate(r)])
+ const snapshot=structuredClone(raw)
+ const rows=allocate(raw,shelf)
+ assert.deepEqual(rows.map(x=>[x.name,x.amount,x.check]),[['mel',100,true],['fløde',150,true]])
+ assert.equal(rows[1].pack,250)
+ assert.deepEqual(raw,snapshot)
+ assert.equal(allocate(raw,inventory([]))[0].amount,200)
+})
+test('Forslag prioriterer dækningsgrad og brug af bekræftede rester',()=>{
+ const small=recipe('10 g spinat'),enough=recipe('100 g spinat'),large=recipe('500 g spinat')
+ const shelf=[item('spinat',100,'g',{first:true})]
+ const ranked=stockMatches([large,small,enough],shelf,priorities[0])
+ assert.equal(ranked[0].r.id,enough.id)
+ assert.deepEqual(ranked[0].first,['spinat'])
+ assert.equal(ranked[0].missing.length,0)
+ assert.equal(ranked.find(x=>x.r===large)?.missing[0]?.amount,400)
+ assert.equal(stockMatches([large,recipe('120 g spinat')],shelf,priorities[1])[0].missing[0].amount,20)
+ const unknown=[item('spinat',null,'g',{first:true,confirmed:false})]
+ assert.equal(rank(small,unknown,priorities[0]),rank(small,[],priorities[0]))
+ assert.equal(stockMatches([small],unknown,priorities[0])[0].missing[0].check,true)
+})
+test('Domino bruger resten af en kendt pakke i forslaget uden at opfinde lager',()=>{
+ const a=recipe('½ bakke à 250 g champignoner'),b=recipe('125 g champignoner'),c=recipe('150 g tomater')
+ const locked={...plate(a,2,'2027-02-01'),locked:true}
+ const recipes=[a,c,b]
+ const preview=domino(recipes,[],[locked],['2027-02-01','2027-02-02'],priorities[1])
+ assert.equal(preview[1].recipeId,b.id)
+ const row=needs(recipes,preview,[])[0]
+ assert.deepEqual([row.amount,row.used,row.pack],[250,0,250])
+ const shelf=[item('tomater',150,'g')]
+ const noSpare={...locked,servings:4}
+ assert.equal(domino(recipes,shelf,[noSpare],['2027-02-01','2027-02-02'],priorities[1])[1].recipeId,c.id)
+ assert.equal(shelf[0].amount,150)
+})
+test('Samme varenavn i vægt og rumfang giver adskilte forklaringer',()=>{
+ const r=recipe('100 g mel','1 dl mel')
+ const lines=sharedDetails([r],[plate(r,2,'2027-02-01'),plate(r,2,'2027-02-02')],[])
+ assert.deepEqual(lines.map(x=>x.row.unit).sort(),['g','ml'])
+ for(const {text,row} of lines)assert.ok(text.includes(fmt(row.total,row.unit)))
 })

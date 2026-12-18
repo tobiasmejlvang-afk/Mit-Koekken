@@ -1,4 +1,4 @@
-# Mit Køkken · 1.0.1
+# Mit Køkken · 1.1.0
 
 [Åbn Mit Køkken](https://tobiasmejlvang-afk.github.io/Mit-Koekken/)
 
@@ -9,10 +9,17 @@ Gem dine egne opskrifter, se hvilke retter du kan lave med det, du har, og følg
 1. Vælg **Tilføj opskrift**. Brug kamera, billeder, PDF, indsat tekst, diktering eller **Skriv selv**. Du kan vælge **Vis eksempler** på en tom forside. De seks opskrifter er mærket, og billederne er illustrerende AI-fotos.
 2. Sammenlign det læste med kilden. Kontrollér brøker, mængder, intervaller og ovntemperatur. Skriv manglende tal fra kilden. Et usikkert tal kan stå åbent. Kladder fra editoren ligger i kogebogen.
 3. Vælg forsidebillede og eventuelt billeder under hvert trin. Billeder fra JPEG, PNG eller WebP kan beskæres og lysnes. Originalerne fra fotoeditoren følger med i backup. Scannede sider gemmes som arbejdsbilleder.
-4. Åbn **Køleskab**. Tag flere billeder, og brug **Læs etiketter lokalt**. Saml gentagne observationer, afvis fejlaflæsninger og angiv, hvor meget der faktisk er tilbage. En mælkekarton på en liter kan være næsten tom. Ubekræftede mængder står under **Tjek hjemme** og reducerer ikke indkøbsbehovet.
+4. Åbn **Køleskab**. Tryk på **Scan køleskab**, tag et billede, og vælg **Genkend råvarer**. Saml gentagne observationer, afvis fejlaflæsninger og angiv, hvor meget der faktisk er tilbage. En mælkekarton på en liter kan være næsten tom. Ubekræftede mængder står under **Tjek hjemme** og reducerer ikke indkøbsbehovet.
 5. Find en ret under **Hvad kan jeg lave?**, eller søg fx efter *stærk pasta med kylling under 30 minutter uden svampe*. Fjern et søgeord ved at trykke på det. Vælg personer og **På listen**. Tryk på mængden for at se regnestykket.
 6. Planlagte måltider tælles sammen på indkøbslisten. Lageret ændres først, når du bekræfter et forbrug. En låst ret forbliver i madplanen ved ombytning. Vælg **Køleskabsdomino** for at planlægge ud fra fælles varer.
 7. I **Start madlavning** kan du have flere timere. Du skal holde appen åben for besked. Ved genstart beregnes tiden igen ud fra sluttidspunktet. Når retten er færdig, kan du gemme rester, smagsnote og foto. **Min version** bevarer originalen.
+
+### Find råvarer uden etiketter
+
+- Brug **Nærbillede** til én slags frugt, grønt eller en mejerivare ad gangen. Fyld billedet med varen i godt lys. Du kan vælge op til otte fotos.
+- Vælg **Flere varer** til en hylde eller skuffe. Ved emballage kan du slå **Læs også etiketter** til. Det tager ekstra tid. **Læs etiketter lokalt** kan bruges til ren tekstgenkendelse.
+- Tryk på navnet under billedet for at se området. Hvis der mangler en vare, vælg **Undersøg én vare på fotoet**, tryk på den og tilpas rammen. Ret eventuelle fejl, markér de varer, du vil gemme, og tryk på **Bekræft udvalg**. Appen kan tage fejl og overse varer, især på en fyldt hylde.
+- Billedgenkendelsen er gratis og indbygget. Første hentning indeholder cirka 26 MB ekstra modeldata og programfiler til offlinebrug. Det første billede kan tage lidt længere tid. Fotos fra den lokale køleskabsscanner sendes ikke til en AI-tjeneste og gemmes ikke sammen med lagervarerne. Bekræftede lagervarer indgår i almindelig synkronisering, hvis den er slået til.
 
 ### Installer på Windows, tablet og mobil
 
@@ -33,16 +40,16 @@ Udgaven på GitHub Pages og Windows-pakken er forbundet til en privat husstand p
 1. Åbn først den enhed, som indeholder den kogebog du vil dele. Har du forskellige kogebøger på flere enheder, så eksportér en backup fra hver, før du forbinder dem.
 2. Tryk på **Forbind enheder** nederst eller vælg **Indstillinger → Forbindelser og privatliv**. Vælg **Vælg kodefil**, og åbn din private tekstfil. Du kan også indsætte hele koden. Tryk på **Slå automatisk synkronisering til**.
 3. Vent på **Synkroniseret**. Gentag med den samme kode i hver anden browserprofil. På en tom enhed hentes den gemte kogebog automatisk. Ved forskelligt indhold skal du vælge den ønskede kopi. Luk ældre faner, når du går i gang.
-4. Ved opgradering fra 1.0.0 kan du vælge **Opdatér nu** ved beskeden om en ny version. Færdiggør en aktiv madlavning først. Brug fortsat samme adresse og browserprofil. Windows-udgaven skal pakkes ud i en ny mappe, og den gamle lokale server lukkes før opstart.
+4. Ved opgradering fra tidligere versioner kan du vælge **Opdatér nu** ved beskeden om en ny version. Færdiggør en aktiv madlavning først. Brug fortsat samme adresse og browserprofil. Windows-udgaven skal pakkes ud i en ny mappe, og den gamle lokale server lukkes før opstart.
 
 Når automatisk synkronisering er aktiv, sendes en krypteret kopi efter lokal lagring. Appen tjekker ved tilbagevenden til fanen, ved ny forbindelse og cirka hvert 35. sekund i en synlig fane. Lad appen stå åben, indtil dine seneste ændringer er synkroniseret. Ved samtidige rettelser stopper overførslen, indtil du har sammenlignet kopierne. Vælg én hel udgave. Den fravalgte bevares i den lokale historik. Gem en separat fil, hvis du vil kombinere oplysninger fra begge. Gå til forbindelser for at afbryde på enheden. Afbrydelse sletter ikke data på andre enheder eller i skyen. Brug kun en privat browserprofil. Lagring under samme webdomæne deles på tværs af webstedets undermapper.
 
 ## Hvilke funktioner bruger nettet?
 
-- Søgning, genkendelse af ingredienslinjer, portionsberegning, danske etiketter, lokal tekstgenkendelse, PDF-læsning og forslag til madplan kører i browseren. Dårlige fotos og håndskrift kan give fejl. Lokale forslag bruger ordlister, beregninger og opskriftsskabeloner. Kontrollér altid forslag før brug.
+- Søgning, genkendelse af ingredienslinjer, portionsberegning, danske etiketter, lokal tekstgenkendelse, PDF-læsning og forslag til madplan kører i browseren. Dårlige fotos og håndskrift kan give fejl. Madplaner og opskriftsforslag bruger ordlister, beregninger og opskriftsskabeloner. Kontrollér altid forslag før brug.
 - Appen læser først tekstlaget i PDF-filer. En scannet side kan kræve tid og ledig hukommelse. Prøv færre sider ad gangen ved problemer.
 - Til linkimport kræves en server. Den lokale udgave læser strukturerede opskriftsdata fra offentlige hjemmesider. En tilsluttet GitHub-udgave understøtter et afgrænset udvalg af danske opskriftssider. Brug indsat tekst, hvis hjemmesiden blokerer hentning.
-- En ekstern billedmodel kan foreslå varer uden læselig etiket. Den konfigureres separat i den lokale server og kontaktes kun ved aktivt valg. Appen vurderer ikke madens sikkerhed. Browserens diktering og stemmestyring kan sende lyd til browserleverandøren efter dit valg. Funktionerne afhænger af enheden.
+- Ud over den lokale genkendelse kan du vælge en ekstern billedmodel. Den konfigureres separat i den lokale server og kontaktes kun ved aktivt valg. Appen vurderer ikke madens sikkerhed. Browserens diktering og stemmestyring kan sende lyd til browserleverandøren efter dit valg. Funktionerne afhænger af enheden.
 - Gemte data kan bruges offline efter første fulde indlæsning. Når en opdatering er klar, vælger du selv tidspunktet. Færdiggør aktiv madlavning først.
 
 ## Udvikling
@@ -63,4 +70,6 @@ Med installeret Edge og en kørende lokal server kan du køre `node tests/flow.m
 ### Komponenter og materiale
 
 Designpakken leverer farver, fotos, bogmærket og grundstilarter. Skrifterne Fraunces og DM Sans distribueres med OFL-licenser i `public/fonts`. Ikonerne bruger [Lucide](https://lucide.dev/) og Feather med licens i `public/icons`. Tekstgenkendelse bruger [Tesseract.js lokalt](https://github.com/naptha/tesseract.js/blob/master/docs/local-installation.md) og dansk tessdata med licenser i `public/ocr`. PDF understøttes af [PDF.js](https://mozilla.github.io/pdf.js/). Se [PWA-installation](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Making_PWAs_installable) og [Playwright-emulering](https://playwright.dev/docs/emulation).
+
+Lokal billedgenkendelse bruger [Smart Fridge YOLO11n](https://huggingface.co/BeimingJingli/smart-fridge-yolo11n), [MobileNet V2](https://github.com/onnx/models/tree/main/validated/vision/classification/mobilenet) tilpasset med [Grocery Store Dataset](https://github.com/marcusklasson/GroceryStoreDataset) og [ONNX Runtime Web](https://onnxruntime.ai/docs/get-started/with-javascript/web.html). Se [modelbeskrivelse, træning og test](training/README.md) og [licenser](https://tobiasmejlvang-afk.github.io/Mit-Koekken/vision/info.html).
 
