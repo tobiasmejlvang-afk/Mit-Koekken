@@ -1,0 +1,41 @@
+.mk-ask,.mk-choices,.mk-ask+.callout{margin-bottom:22px}
+.mk-choices{margin-top:24px}
+.mk-external{margin-top:14px}
+.mk-ask{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,max-content);gap:12px 24px;align-items:end}
+.mk-ask textarea{min-height:80px;margin-top:6px;resize:vertical}
+.mk-ask .row{max-width:31rem;justify-content:flex-end}
+.mk-ask .btn{max-width:100%}
+.mk-ask .btn.primary{flex:1}
+.mk-dish-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:16px;align-items:stretch}
+.mk-dish{display:flex;flex-direction:column;gap:12px;height:100%}
+.mk-dish-grid:has(details[open]){align-items:start}
+.mk-dish-grid:has(details[open]) .mk-dish{height:auto}
+.mk-dish h3.serif{font-size:clamp(1.25rem,2vw,1.52rem);line-height:1.2}
+.mk-dish .thumb{width:64px;height:64px;object-fit:cover}
+.mk-dish .mk-art{object-fit:contain}
+.mk-dish .btn{width:100%;margin-top:auto}
+.mk-dish .between{min-height:64px}
+.mk-dish .eyebrow{letter-spacing:.085em}
+.mk-dish-terms{display:flex;flex-wrap:wrap;gap:8px}
+.mk-dish-foods{font-size:.92rem;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+.mk-dish-foods::first-letter{ text-transform:uppercase }
+.mk-caution{color:var(--warning);background:var(--warm);padding:10px;border-radius:10px}
+.mk-choices summary,.mk-external summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:700;color:var(--green)}
+.mk-choices summary:focus-visible,.mk-external summary:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.mk-dish ol{padding-left:1.5rem;margin:14px 0 0}
+.mk-dish li{padding-left:4px;margin-bottom:8px}
+.mk-dish li::marker{font-weight:700;color:var(--accent)}
+.mk-choices h2 small{font-family:var(--body);letter-spacing:normal;display:inline-block}
+.mk-nearby .mk-dish-grid{margin-top:12px}
+@media(max-width:980px){
+ .mk-ask{grid-template-columns:minmax(0,1fr)}
+ .mk-ask .row{max-width:none;justify-content:flex-start}
+ .mk-ask .btn.primary{flex:0 1 auto;margin-left:auto}
+}
+@media(max-width:620px){
+ .mk-ask .btn.primary{flex:1 0 100%;order:-1}
+ .mk-ask .row{justify-content:space-evenly}
+ .mk-dish{height:auto}
+ .mk-dish .mk-art{max-height:54px}
+ .mk-dish .between{min-height:54px}
+}

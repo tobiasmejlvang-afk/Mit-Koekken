@@ -1,10 +1,11 @@
+import {DishResults} from './DishResults'
 import {api,pages} from './api'
 import {StepTools,KitchenArt,KitchenBadge} from './koekken/KitchenAssets'
 import {recipeBadge} from './koekken/design'
 import {useEffect,useRef,useState} from 'react'
 import {B,Head,Empty,Box,Field,Icon,Meta,Pic,Check,Modal,Count,Ingredients,amount,upsert,useKitchen} from './ui'
 import {type Recipe,uid,blank} from './types'
-import {adjust,filters,idea,matches,parseRecipe,scale} from './domain'
+import {adjust,parseRecipe,scale} from './domain'
 export function Voice({set,label='Indtal ændring'}:{set:(s:string)=>void,label?:string}){
  const rec=useRef<any>(null),[speaking,toggle]=useState(false),[err,say]=useState(''),[consent,show]=useState(false)
  useEffect(()=>()=>{if(rec.current){rec.current.onresult=null;rec.current.abort()}},[])
@@ -81,13 +82,19 @@ export function Version({r}:{r:Recipe}){
  </div></Box></div></>
 }
 export function Assistant(){
- const {d,edit,go}=useKitchen(),[text,type]=useState(''),[q,search]=useState(''),[problem,say]=useState(''),[busy,wait]=useState(false)
+ const {d,edit}=useKitchen()
  const mode=d.mode['Køkkenchefen']||'Spørg mig'
- const query=mode==='Automatisk'?text:q
- const terms=filters(query.replace(/\btil (?:to|tre|fire|\d+)(?: personer)?(?=\s|[,.]|$)/gi,''))
- const hits=d.recipes.filter(r=>!r.archived&&matches(r,terms)).sort((a,b)=>Number(!!a.demo)-Number(!!b.demo))
- const preset=mode==='Manuel'?{}:d.preferences
- const local=query.trim()?idea(query,preset):null
+ const [text,type]=useState<string>(()=>history.state?.dish?.text??'')
+ const [sent,search]=useState<string>(()=>history.state?.dish?.query??'')
+ const [page,show]=useState<number>(()=>history.state?.dish?.page??0)
+ const [problem,say]=useState(''),[busy,wait]=useState(false)
+ const query=(mode==='Automatisk'?text:sent).trim()
+ const enter=(value:string)=>{type(value);search('');show(0);say('')}
+ const submit=()=>{search(text);show(0)}
+ // Keep only the query and page on this back-stack entry, never a recipe or a photo.
+ useEffect(()=>{
+  if(location.hash==='#assistant')history.replaceState({...history.state,dish:{text,query,page}},'')
+ },[text,query,page])
  async function online(){
  wait(true);say('')
  try{const res=await api('/api/ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind:'idea',text})})
@@ -96,13 +103,27 @@ export function Assistant(){
  edit({...r,source:'AI-forslag · gennemgå inden brug',sourceText:v.text})
  }catch(e){say((e as Error).message+' Brug et lokalt forslag eller skriv selv.')}finally{wait(false)}
  }
- return <><Head title="Køkkenchefen" parent="home"/><div className="half"><div className="stack"><Box title="Hvad har du lyst til?"><div className="stack">
- <label>Fortæl om dine ønsker<textarea value={text} onChange={e=>{type(e.target.value);search('')}} placeholder="Kylling, pasta og chili til to på 20 minutter"/></label>
- <div className="row"><Voice set={type} label="Indtal idé"/><B to="taste" c="bare" icon="sliders-horizontal">Min smag</B>{mode!=='Automatisk'&&<B c="primary" icon="sparkles" disabled={!text.trim()} on={()=>search(text)}>Find en ret</B>}</div></div></Box>
- {!pages&&<Box title="Ekstern model"><div className="stack"><p>Kun din tekst sendes til den model, der er valgt på serveren. Kræver forbindelse og opsætning.</p>
- <B disabled={!text.trim()||busy} icon="send" on={online}>{busy?'Venter på svar …':'Send idé til AI'}</B>{problem&&<div role="alert">{problem} <B to="connection">Forbindelser</B></div>}</div></Box>}</div>
- <div className="stack">{query.trim()&&hits.length>0&&<Box title="Fra din kogebog">{hits.slice(0,4).map(r=><div key={r.id} className="line"><Pic r={r} cls="thumb"/><button className="textlink grow" onClick={()=>go('recipe',r.id)}>{r.title}</button><Meta r={r}/></div>)}</Box>}
- {local?<Box title="Lokalt opskriftsforslag"><div className="stack"><h3>{local.title}</h3><Meta r={local}/><small>Bygget med lokale regler. Tjek råvarer, tider og ønsker, inden du gemmer.</small><Ingredients list={local.ingredients}/><B c="primary" on={()=>edit(local)}>Gennemgå forslag</B></div></Box>:<div className="callout"><h3>Din egen kogebog først</h3><p>Find gemte retter, eller byg et lokalt forslag med dine råvarer. Tilføj antal personer og minutter i din besked.</p></div>}
- <B on={()=>edit({...blank(),notes:text,source:'Egen idé'})}>Skriv selv med min idé</B></div></div></>
+ return <><Head title="Køkkenchefen" parent="home"/>
+ <div className="card mk-ask">
+  <label>Fortæl om dine ønsker
+   <textarea rows={2} value={text} onChange={e=>enter(e.target.value)}
+    onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();submit()}}}
+    placeholder="Fx pølser, bacon og pasta til fire på 25 minutter"/>
+  </label>
+  <div className="row"><Voice set={enter} label="Indtal idé"/><B to="taste" c="bare" icon="sliders-horizontal">Min smag</B>
+   {mode!=='Automatisk'&&<B c="primary" icon="sparkles" disabled={!text.trim()} on={submit}>Find en ret</B>}
+  </div>
+ </div>
+ {query?<DishResults query={query} page={page} show={show}/>:
+  <div className="callout row"><KitchenArt name="book" size={76}/><div className="grow">
+   <h3>Din egen kogebog først</h3><p>Skriv råvarer med komma eller »og«. Du kan også vælge mellem råvarer med »eller« og fravælge med »uden«.</p>
+  </div></div>}
+ <div><B icon="pencil" on={()=>edit({...blank(),notes:text,source:'Egen idé'})}>Skriv selv med min idé</B></div>
+ {!pages&&<details className="mk-external"><summary>Ekstern model</summary><div className="stack">
+  <p>Kun din tekst sendes til den model, der er valgt på serveren. Kræver forbindelse og opsætning.</p>
+  <B disabled={!text.trim()||busy} icon="send" on={online}>{busy?'Venter på svar …':'Send idé til AI'}</B>
+  {problem&&<div role="alert">{problem} <B to="connection">Forbindelser</B></div>}
+ </div></details>}
+ </>
 }
 
