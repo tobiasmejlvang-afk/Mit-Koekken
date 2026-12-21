@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {readFileSync,readdirSync} from 'node:fs'
 import {blank,emptyStock} from '../src/types.ts'
 import {parseIngredient,needs,scale} from '../src/domain.ts'
-import {actions,art,badges,foods,tools,recipeBadge,stockBadge,foodIcon,recipeArt,stepIcons} from '../src/koekken/design.ts'
+import {actions,extraActions,art,badges,foods,tools,recipeBadge,stockBadge,foodIcon,recipeArt,stepIcons} from '../src/koekken/design.ts'
 
 test('Både de oprindelige og de nye symboler ligger i samme sprite',()=>{
  const dir=new URL('../public/',import.meta.url)
@@ -11,7 +11,15 @@ test('Både de oprindelige og de nye symboler ligger i samme sprite',()=>{
  const ids=[...svg.matchAll(/<symbol\b[^>]*\bid="i-([^"]+)"/g)].map(m=>m[1])
  const unique=new Set(ids)
  assert.equal(ids.length,unique.size)
- assert.equal(ids.length,167)
+ assert.equal(ids.length,179)
+ assert.equal(Object.keys(extraActions).length,12)
+ for(const name of Object.keys(extraActions))assert.ok(unique.has(name),name)
+ const shared=new Set([...Object.keys(actions),...Object.keys(foods),...Object.keys(tools),...Object.keys(extraActions)])
+ assert.equal(shared.size,84)
+ assert.equal(ids.filter(id=>!shared.has(id)).length,95)
+ assert.equal(actions['scan-barcode'],'Stregkode')
+ assert.equal(Object.keys(art).length,30)
+ assert.equal(Object.keys(badges).length,8)
  for(const group of [actions,foods,tools]){
   assert.equal(Object.keys(group).length,24)
   for(const name of Object.keys(group))assert.ok(unique.has(name),name)
@@ -27,6 +35,12 @@ test('Madmotiver kræver relevante ord. Råvareikoner blander ikke sammensatte n
  for(const word of ['kikærter','æblegrød','riseddike','kartoffelmel','salt og peber','hvidløgsbrød','svinegris','peber'])assert.equal(foodIcon(word),undefined)
  assert.equal(recipeArt('Fars ret uden pasta'),'book')
  assert.equal(recipeArt('Citronfromage'),'lemon')
+ assert.equal(recipeArt('Cremet gulerodssuppe med chili'),'carrot-soup')
+ assert.equal(recipeArt('Mormors frikadeller med kartofler'),'frikadeller')
+ assert.equal(recipeArt('Kødsovs'),'book')
+ assert.equal(recipeArt('Salat uden frikadeller'),'book')
+ assert.equal(recipeArt('Tomatsuppe'),'pot')
+ assert.equal(recipeArt('Fiskefrikadeller'),'book')
  assert.deepEqual(stepIcons('Sæt den i mikroovnen.'),['microwave'])
  assert.deepEqual(stepIcons('Rør rundt i en skål.'),['stir','mixing-bowl'])
 })

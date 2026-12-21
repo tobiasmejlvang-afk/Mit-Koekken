@@ -6,7 +6,9 @@ import './cook.css'
 
 function displayTime(ms:number) {
   const seconds=Math.max(0, Math.ceil(ms/1000))
-  return [Math.floor(seconds/60),seconds%60].map(n=>String(n).padStart(2,'0')).join(':')
+  const parts=[Math.floor(seconds/60)%60,seconds%60]
+  if(seconds>=3600)parts.unshift(Math.floor(seconds/3600))
+  return parts.map(n=>String(n).padStart(2,'0')).join(':')
 }
 
 // The app clock in main.tsx owns expiration and alarms. All cards share a single display clock.

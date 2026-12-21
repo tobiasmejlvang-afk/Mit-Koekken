@@ -95,13 +95,13 @@ export default function Cooking(){
  function voice(v:string){if(/næste|frem/i.test(v))move(1);else if(/forrige|tilbage/i.test(v))move(-1);else if(/læs|gentag/i.test(v))read();else toast('Sig næste, tilbage eller læs op.')}
  return <><Head title={r.title} over="Madlavning" parent="recipe" rid={r.id}><B icon="x" on={()=>ask(true)}>Stop</B></Head>
  <div className="split kitchen"><div className="stack">{step.photos.length?step.photos.map(p=><Pic key={p.id} photo={p} r={r} alt={'Trin '+(i+1)} cls="crop" big/>):<Pic r={r} cls="crop" big/>}
- <div className="between"><b className="eyebrow">Trin {i+1} af {r.steps.length}</b>{available&&<B icon="volume-2" on={read}>Læs op</B>}</div>
+ <div className="between"><b className="eyebrow">Trin {i+1} af {r.steps.length}</b>{available&&<B icon="read-step" on={read}>Læs op</B>}</div>
  <progress value={i+1} max={r.steps.length} aria-label="Fremgang"/>
  {step.uncertain&&<div className="callout warn">Kontrollér dette trin mod originalen, før du fortsætter.</div>}
  <h2 className="cookText">{step.text}</h2>
  <StepTools text={step.text}/>
  <div className="between"><B icon="arrow-left" disabled={!i} on={()=>move(-1)}>Forrige</B><B c="primary" icon={last?'check':'arrow-right'} on={()=>last?go('finish'):move(1)}>{last?'Afslut':'Næste trin'}</B></div>
- <div className="row"><Voice label="Stemmestyring" set={voice}/><Check value={wake} set={light}>{lit?'Skærmen holdes tændt':'Hold skærmen tændt'}</Check></div><small>Sig “næste”, “tilbage” eller “læs op”.</small>{err&&<p role="alert">{err}</p>}</div>
+ <div className="row"><Voice label="Stemmestyring" set={voice}/><Check value={wake} set={light}><KitchenIcon name="screen-awake"/>{lit?'Skærmen holdes tændt':'Hold skærmen tændt'}</Check></div><small>Sig “næste”, “tilbage” eller “læs op”.</small>{err&&<p role="alert">{err}</p>}</div>
  <div className="stack"><Timers c={c} change={change}/><Box title="Ingredienser" tools={<span className="pill"><KitchenIcon name="portion" size={17}/>{r.servings?c.servings+' personer':'Grundopskrift'}</span>}><Ingredients list={scale(r,c.servings)}/></Box></div></div>
  {stop&&<Modal title="Stop madlavningen?" close={()=>ask(false)}><p>Trin og timere fjernes. Dit lager ændres ikke.</p><B on={()=>{put({cook:undefined},'Madlavning stoppet');go('home')}}>Stop uden at registrere forbrug</B></Modal>}</>
 }

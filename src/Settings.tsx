@@ -4,6 +4,7 @@ import { download, read, validate } from './store'
 import type { Snap } from './store'
 import type { Data, Recipe } from './types'
 import './settings.css'
+import {KitchenArt} from './koekken/KitchenAssets'
 import Connection from './Connection'
 
 function Options({label, values, active, change}:{label:string,values:string[],active:string,change:(s:string)=>void}) {
@@ -16,7 +17,7 @@ function HomeSettings() {
   const { d, put, go }=useKitchen()
   const themes:Record<string,string>={light:'Lyst',dark:'Mørkt',system:'System'}
   const links=[
-    ['taste','flame','Smags-DNA','Styrke, syre, hvidløg og konsistens'],
+    ['taste','taste-profile','Smags-DNA','Styrke, syre, hvidløg og konsistens'],
     ['automation','sliders-horizontal','Automatik','Vælg, hvornår Køkkenchefen skal spørge.'],
     ['backup','archive','Data og backup','Gem en kopi af opskrifter og billeder.'],
     ['connection','cloud','Forbindelser og privatliv','Synkronisering, AI og tilladelser'],
@@ -91,7 +92,7 @@ function Taste() {
         <Box title="Senest redigeret med note">{latest?<div className="stack">
           <p className="serif settings-note">{latest.notes}</p>
           <small>{latest.title}</small><div><B to="version" id={latest.id} icon="sparkles">Tilpas min version</B></div>
-        </div>:<p>Gem en note til en af dine opskrifter, så du kan se den her.</p>}</Box>
+        </div>:<div className="mk-info"><KitchenArt name="notebook" size={92}/><div>Gem en note til en af dine opskrifter, så du kan se den her.</div></div>}</Box>
         <div className="callout"><strong>Dine valg tæller</strong><p>Træk helt til venstre for at fjerne en vurdering. Gem, når profilen passer dig.</p>
           <B to="automation" c="bare" icon="sliders-horizontal">Vælg automatik</B></div>
       </div>
@@ -122,7 +123,7 @@ function Automation() {
           {['Køkkenchefen udfører opgaven. Du kan se og fortryde ændringen.','Du ser forslaget og godkender det først.','Du starter selv opgaven, når du har brug for den.'].map((desc,i)=>
             <div key={desc}><strong>{options[i]}</strong><p>{desc}</p></div>)}
         </div></Box>
-        <div className="callout"><strong>Billeder og lyd</strong><p>Du vælger selv, om en ekstern tjeneste må behandle dine data.</p>
+        <div className="callout"><strong>Billeder og lyd</strong><p>Som standard læses billeder på enheden. På en privat pc kræver hver billedsending dit samtykke. Browserens talegenkendelse kan bruge en ekstern tjeneste.</p>
           <B c="bare" to="connection" icon="shield-check">Se privatliv</B></div>
       </div>
     </div>
@@ -213,7 +214,7 @@ function Backup() {
       <Summary data={preview.data}/>
       <div className="callout"><p>Denne kopi erstatter alt på enheden, også kladder, indkøb og igangværende madlavning. Din nuværende kopi gemmes først i historikken.</p></div>
       <div className="row">
-        <B c="primary" icon="undo-2" disabled={busy} on={()=>restore(preview)}>Gendan denne kopi</B>
+        <B c="primary" icon="backup-restore" disabled={busy} on={()=>restore(preview)}>Gendan denne kopi</B>
         <B icon="download" on={()=>download(preview.data)}>Hent som fil</B><B c="bare" disabled={busy} on={()=>show(undefined)}>Annuller</B>
       </div>
     </Modal>}

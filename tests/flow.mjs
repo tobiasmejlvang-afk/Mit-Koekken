@@ -59,6 +59,11 @@ try{
  await p.locator('input[type=file]').first().setInputFiles(['karton_a.png','karton_b.png'].map(x=>fixtures+x))
  await press('Læs etiketter lokalt')
  await p.waitForURL('**#confirm',{timeout:120000})
+ assert.equal(await p.getByLabel(/^Medtag vare /).count(),2)
+ for(const field of await p.getByLabel(/^Medtag vare /).all()){
+   assert.equal(await field.isChecked(),false)
+   await field.check()
+ }
  await shot('04-fund')
  await p.getByLabel('Restmængde',{exact:false}).nth(1).fill('140')
  await p.getByRole('button',{name:/Bekræft udvalg/}).click()

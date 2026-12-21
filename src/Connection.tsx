@@ -5,7 +5,7 @@ import { asset, B, Box, Head, Modal, stamp, useKitchen } from './ui'
 import { download, validate } from './store'
 import type { Data, Photo, Recipe } from './types'
 
-type Status={sync:boolean,ai:boolean,provider:string}
+type Status={sync:boolean,kitchenScan?:boolean}
 type Remote={revision:number,data:Data|null}
 const lastKey='bk-last-sync'
 const same=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b)
@@ -106,7 +106,7 @@ export default function Connection(){
   const [last,setLast]=useState(()=>Number(localStorage.getItem(lastKey))||0)
   const [busy,working]=useState('')
   const [message,setMessage]=useState('')
-  const [modelText,setModelText]=useState('')
+
   const [error,setError]=useState('')
   const lifecycle=useRef(new AbortController())
   const current=useRef(d)
@@ -183,14 +183,6 @@ export default function Connection(){
       complete()
     })
   }
-  function testAI(){
-    setModelText('')
-    void run('Tester modellen…',async()=>{
-      const result=await request('ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind:'test'})})
-      if(result.ok!==true)throw Error('Modellen gav et uventet svar.')
-      setModelText('Modellen svarede korrekt på teksttesten. Billeder er ikke afprøvet.')
-    })
-  }
   const alert=<>{busy&&<p role="status">{busy}</p>}{error&&<div role="alert" className="callout warn">{error}</div>}</>
   return <>
     <Head title="Forbindelser" parent="settings"/>
@@ -213,15 +205,12 @@ export default function Connection(){
         </div></Box>}
         <Box title="AI og billedanalyse"><div className="stack">
           <span className="pill"><strong>På enheden</strong></span>
-          <p>Find råvarer med eller uden etiketter. De indbyggede billedmodeller og dansk tekstgenkendelse kører lokalt uden abonnement. Dine køleskabsfotos bliver i browseren.</p>
+          <p>Find råvarer med eller uden etiketter. De indbyggede billedmodeller og dansk tekstgenkendelse kører lokalt uden abonnement. Ved lokal læsning bliver dine køleskabsfotos i browseren.</p>
           <B to="fridgeScan" icon="scan-line">Scan køleskab</B>
           <details><summary>Om genkendelsen</summary><p>Vælg Nærbillede til én vare eller Flere varer til en hel hylde. Modellerne kan tage fejl, især ved emballage og delvist skjulte varer. Du vælger, hvad der gemmes. Et foto kan ikke afgøre restmængde eller holdbarhed.</p><a href={import.meta.env.BASE_URL+'vision/info.html'} target="_blank" rel="noreferrer">Modeller og licenser</a></details>
-          {pages?<p>En ekstern model er valgfri og kræver en separat server.</p>:<>
-          <div className="between"><strong>Ekstern AI-tjeneste</strong><span className="pill">{status?.ai?'Konfigureret':'Ikke tilsluttet'}</span></div>
-          {status?.ai?<><p>Modellen på {status.provider} modtager kun det, du aktivt vælger at analysere. En test sender en kort tekst uden personlige oplysninger. Din udbyder kan tage betaling.</p>
-            <div><B icon="sparkles" disabled={!!busy} on={testAI}>Test AI-forbindelse</B></div>
-            {modelText&&<div role="status" className="callout">{modelText}</div>}</>:
-            <p>Tilføj modeladresse, modelnavn og eventuel nøgle på serveren. Du kan bruge lokal tekstgenkendelse og manuel indtastning imens.</p>}
+          {pages?<p>Her på GitHub Pages kan du læse tryk og sammenligne to aflæsninger af håndskrift direkte på enheden. Det kræver ingen konto eller nøgle.</p>:<>
+          <div className="between"><strong>Hjælp fra egen pc</strong><span className="pill">{status?.kitchenScan?'Konfigureret':'Slået fra'}</span></div>
+          <p>{status?.kitchenScan?'Du kan vælge op til tre udsnit og godkende dem ved hver scanning. Pc’en skal være tændt, og den lokale model skal være klar.':'Den valgfrie billedmodel kan sættes op på din private server. Alle lokale funktioner er klar uden den.'}</p>
           <div><B icon="refresh-cw" disabled={!!busy} on={()=>run('Kontrollerer…',async()=>{await check();setMessage('Serveren svarer. Indstillingerne er opdateret.')})}>Test forbindelse</B></div>
         </>}</div></Box>
       </div>

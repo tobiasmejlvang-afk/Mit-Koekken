@@ -1,0 +1,5 @@
+.mk-home-check{display:grid;gap:6px;padding:12px 14px;margin:6px 0 16px;border-radius:14px;background:var(--paper);overflow-wrap:anywhere}
+.mk-home-check .btn{min-height:44px}
+.mk-home-check button[aria-pressed=true]{background:var(--green);color:var(--onGreen);border-color:var(--green)}
+.mk-home-check svg{vertical-align:middle;margin-right:6px}
+.mk-home-check .row{gap:8px}

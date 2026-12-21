@@ -1,11 +1,11 @@
 import {DishResults} from './DishResults'
-import {api,pages} from './api'
+import {RecipeSources} from './koekken/ai/KitchenAssist'
 import {StepTools,KitchenArt,KitchenBadge} from './koekken/KitchenAssets'
 import {recipeBadge} from './koekken/design'
 import {useEffect,useRef,useState} from 'react'
 import {B,Head,Empty,Box,Field,Icon,Meta,Pic,Check,Modal,Count,Ingredients,amount,upsert,useKitchen} from './ui'
 import {type Recipe,uid,blank} from './types'
-import {adjust,parseRecipe,scale} from './domain'
+import {adjust,scale} from './domain'
 export function Voice({set,label='Indtal ændring'}:{set:(s:string)=>void,label?:string}){
  const rec=useRef<any>(null),[speaking,toggle]=useState(false),[err,say]=useState(''),[consent,show]=useState(false)
  useEffect(()=>()=>{if(rec.current){rec.current.onresult=null;rec.current.abort()}},[])
@@ -17,7 +17,7 @@ export function Voice({set,label='Indtal ændring'}:{set:(s:string)=>void,label?
  r.onerror=()=>say('Kunne ikke høre dig. Tjek mikrofonadgang, eller brug knapperne.')
  r.onend=()=>toggle(false);r.start();toggle(true);say('')}catch{say('Mikrofonen kan ikke startes.')}
  }
- return <><B icon="mic" on={()=>speaking?rec.current?.stop():show(true)}>{speaking?'Stop mikrofon':label}</B>
+ return <><B icon={label==="Stemmestyring"?"voice-commands":"mic"} on={()=>speaking?rec.current?.stop():show(true)}>{speaking?'Stop mikrofon':label}</B>
  {consent&&<Modal title="Brug mikrofon" close={()=>show(false)}><p>Browserens talegenkendelse kan sende din stemme til en ekstern tjeneste. Du kan fortsætte med tasterne.</p><B c="primary" on={()=>{show(false);listen()}}>Lyt én gang</B></Modal>}{err&&<p role="alert">{err}</p>}</>
 }
 export function Detail({r,mealId}:{r:Recipe,mealId:string}){
@@ -87,22 +87,14 @@ export function Assistant(){
  const [text,type]=useState<string>(()=>history.state?.dish?.text??'')
  const [sent,search]=useState<string>(()=>history.state?.dish?.query??'')
  const [page,show]=useState<number>(()=>history.state?.dish?.page??0)
- const [problem,say]=useState(''),[busy,wait]=useState(false)
+
  const query=(mode==='Automatisk'?text:sent).trim()
- const enter=(value:string)=>{type(value);search('');show(0);say('')}
+ const enter=(value:string)=>{type(value);search('');show(0)}
  const submit=()=>{search(text);show(0)}
  // Keep only the query and page on this back-stack entry, never a recipe or a photo.
  useEffect(()=>{
   if(location.hash==='#assistant')history.replaceState({...history.state,dish:{text,query,page}},'')
  },[text,query,page])
- async function online(){
- wait(true);say('')
- try{const res=await api('/api/ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind:'idea',text})})
- const v=await res.json();if(!res.ok||!v.text)throw Error(v.error||'Ingen forbindelse til modellen.')
- const r=parseRecipe(v.text);if(!r.title||!r.steps.length)throw Error('Modellen gav et ufuldstændigt svar.')
- edit({...r,source:'AI-forslag · gennemgå inden brug',sourceText:v.text})
- }catch(e){say((e as Error).message+' Brug et lokalt forslag eller skriv selv.')}finally{wait(false)}
- }
  return <><Head title="Køkkenchefen" parent="home"/>
  <div className="card mk-ask">
   <label>Fortæl om dine ønsker
@@ -110,20 +102,16 @@ export function Assistant(){
     onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();submit()}}}
     placeholder="Fx pølser, bacon og pasta til fire på 25 minutter"/>
   </label>
-  <div className="row"><Voice set={enter} label="Indtal idé"/><B to="taste" c="bare" icon="sliders-horizontal">Min smag</B>
+  <div className="row"><Voice set={enter} label="Indtal idé"/><B to="taste" c="bare" icon="taste-profile">Min smag</B>
    {mode!=='Automatisk'&&<B c="primary" icon="sparkles" disabled={!text.trim()} on={submit}>Find en ret</B>}
   </div>
  </div>
  {query?<DishResults query={query} page={page} show={show}/>:
-  <div className="callout row"><KitchenArt name="book" size={76}/><div className="grow">
+  <div className="callout row"><KitchenArt name="kitchen-chef" size={76}/><div className="grow">
    <h3>Din egen kogebog først</h3><p>Skriv råvarer med komma eller »og«. Du kan også vælge mellem råvarer med »eller« og fravælge med »uden«.</p>
   </div></div>}
  <div><B icon="pencil" on={()=>edit({...blank(),notes:text,source:'Egen idé'})}>Skriv selv med min idé</B></div>
- {!pages&&<details className="mk-external"><summary>Ekstern model</summary><div className="stack">
-  <p>Kun din tekst sendes til den model, der er valgt på serveren. Kræver forbindelse og opsætning.</p>
-  <B disabled={!text.trim()||busy} icon="send" on={online}>{busy?'Venter på svar …':'Send idé til AI'}</B>
-  {problem&&<div role="alert">{problem} <B to="connection">Forbindelser</B></div>}
- </div></details>}
+ <details className="mkai mkai-panel"><summary>Find nye opskrifter på danske sider</summary><RecipeSources initialQuery={query} key={query}/></details>
  </>
 }
 

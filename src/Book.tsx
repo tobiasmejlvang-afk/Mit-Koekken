@@ -1,8 +1,9 @@
-import {useState,useMemo} from 'react'
+import {useState,useMemo,useId} from 'react'
 import {B,Head,Empty,Box,Field,Icon,Meta,Pic,Tile,Check,Select,today,useKitchen} from './ui'
 import {type Recipe} from './types'
 import {filters,searchIndex,searchRecipes} from './domain/search'
 import {examples} from './examples'
+import {KitchenFind} from './koekken/ai/KitchenAssist'
 import {Assistant,Detail,Version} from './Detail'
 import brand from '../brand.json'
 import {IllustratedEmpty} from './koekken/KitchenUI'
@@ -15,17 +16,28 @@ function Favorite({r}:{r:Recipe}){
 export function RecipeCard({r,hideBadge=false}:{r:Recipe,hideBadge?:boolean}){
  const badge=!hideBadge&&recipeBadge(r)
  const {go}=useKitchen()
- return <article className="recipeCard mk-recipe"><a href={'#recipe/'+r.id} onClick={e=>{e.preventDefault();go('recipe',r.id)}}><Pic r={r}/><div><h3 className="serif">{r.title}</h3><Meta r={r}/>{badge&&<div className="mk-cardlabel"><KitchenBadge name={badge}/><span>{badges[badge]}</span></div>}</div></a><Favorite r={r}/></article>
+ const titleId=useId()
+ return <article data-mk="RecipeCard" className="recipeCard mk-recipe">
+  <a aria-labelledby={titleId} href={'#recipe/'+r.id} onClick={e=>{e.preventDefault();go('recipe',r.id)}}>
+   <Pic r={r}/>
+   <div>
+    <h3 id={titleId} className="serif">{r.title||'Uden titel'}</h3>
+    <Meta r={r}/>
+    {badge&&<div className="mk-cardlabel"><KitchenBadge name={badge}/><span>{badges[badge]}</span></div>}
+   </div>
+  </a>
+  <Favorite r={r}/>
+ </article>
 }
 function Drafts(){
  const {d,go,put}=useKitchen()
- return d.drafts.length?<Box title="Fortsæt en kladde">{d.drafts.map(r=><div key={r.id} className="line"><button className="textlink" onClick={()=>go('editor',r.id)}><Icon name="pencil"/>{r.title||'Uden titel'}</button><B icon="trash-2" title="Slet kladde" on={()=>put({drafts:d.drafts.filter(x=>x.id!==r.id)},'Kladde slettet')}/></div>)}</Box>:null
+ return d.drafts.length?<Box title="Fortsæt en kladde">{d.drafts.map(r=><div key={r.id} className="line"><button className="textlink" onClick={()=>go('editor',r.id)}><Icon name="recipe-draft"/>{r.title||'Uden titel'}</button><B icon="trash-2" title="Slet kladde" on={()=>put({drafts:d.drafts.filter(x=>x.id!==r.id)},'Kladde slettet')}/></div>)}</Box>:null
 }
 const ways=[
  ['scan','scan-recipe','Scan opskrift','Tag et eller flere billeder af opskriften.'],
- ['file','file-text','Billeder og PDF','Læs fotos eller et dokument på flere sider.'],
+ ['file','import-file','Billeder og PDF','Læs fotos eller et dokument på flere sider.'],
  ['link','link','Hent fra et link','Brug en opskrift fra nettet.'],
- ['text','pencil','Indsæt tekst','Kopiér fra en besked, en note eller en hjemmeside.'],
+ ['text','paste-text','Indsæt tekst','Kopiér fra en besked, en note eller en hjemmeside.'],
  ['voice','mic','Indtal opskrift','Fortæl, hvordan du laver retten.'],
  ['new','book-add','Skriv selv','Begynd med en tom opskrift.']
 ]
@@ -72,6 +84,7 @@ function Library({recipes}:{recipes:Recipe[]}){
  {more&&<div className="row"><Select label="Sortér" options={['Mine først','Titel','Kortest tid']} value={order} set={s=>sort(ordering=s)}/><Check value={mode} set={multi}>Vælg flere</Check>
  {mode&&<><Select label="Samling" options={['',...d.collections]} value={dest} set={choose}/><B disabled={!bulk.length} on={()=>batch()}>Flyt til samling</B><B disabled={!bulk.length} on={()=>batch(true)}>Arkivér valgte</B></>}</div>}
  {(all.length>0||group)&&<small role="status">{visible.length} fundet · Matcher {([...all,group].filter(Boolean).join(' og '))}</small>}
+ {!mode&&<KitchenFind recipes={visible} stock={d.stock} open={id=>go('recipe',id)}/>}
  {visible.length?<div className="quart libraryGrid">{visible.map(r=>mode?<div key={r.id}><Check value={bulk.includes(r.id)} set={on=>mark(on?[...bulk,r.id]:bulk.filter(t=>t!==r.id))}>Vælg {r.title}</Check><RecipeCard r={r}/></div>:<RecipeCard key={r.id} r={r}/>)}</div>:<IllustratedEmpty art="book" title={recipes.length?'Ingen retter matcher':'Ingen opskrifter endnu'}
  actions={recipes.length?<B on={()=>{update('');groupBy(collection='')}}>Ryd filtre</B>:<><B icon="book-add" c="primary" to="add">Tilføj opskrift</B><B icon="scan-recipe" to="scan">Scan opskrift</B></>}>
  {recipes.length?'Prøv et andet søgeord, eller fjern et filter.':'Gem din første opskrift med tekst, et link eller et billede.'}

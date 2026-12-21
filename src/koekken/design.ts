@@ -27,7 +27,13 @@ export const art = {
   "bread": "Surdejsbrød",
   "carrot": "Gulerødder",
   "chilli": "Chili og hvidløg",
-  "mushroom": "Champignon"
+  "mushroom": "Champignon",
+  "kitchen-chef": "Køkkenchefen",
+  "recipe-camera": "Opskriftskamera",
+  "notebook": "Smagsnoter",
+  "shopping-pad": "Indkøbsliste",
+  "carrot-soup": "Gulerodssuppe",
+  "frikadeller": "Frikadeller"
 } as const
 export const badges = {
   "favorite": "Favorit",
@@ -42,7 +48,7 @@ export const badges = {
 export const actions = {
   "scan-fridge": "Scan køleskab",
   "scan-recipe": "Scan opskrift",
-  "scan-barcode": "Scan stregkode",
+  "scan-barcode": "Stregkode",
   "scan-focus": "Nærbillede",
   "check-label": "Tjek etiketten",
   "pantry": "Kolonialvarer",
@@ -64,6 +70,20 @@ export const actions = {
   "shopping-list": "Indkøbsliste",
   "check-home": "Tjek hjemme",
   "timers": "Flere timere"
+} as const
+export const extraActions = {
+  "import-file": "Billeder og PDF",
+  "paste-text": "Indsæt tekst",
+  "photo-add": "Tilføj billede",
+  "recipe-draft": "Opskriftskladde",
+  "duplicate-review": "Mulig dublet",
+  "fixed-amount": "Fast mængde",
+  "amount-detail": "Hvorfor denne mængde?",
+  "read-step": "Læs trin op",
+  "voice-commands": "Stemmestyring",
+  "screen-awake": "Hold skærmen tændt",
+  "taste-profile": "Mit Smags-DNA",
+  "backup-restore": "Gendan sikkerhedskopi"
 } as const
 export type ArtId=keyof typeof art
 export type BadgeId=keyof typeof badges
@@ -94,7 +114,7 @@ export const tools = {
  grill:'grill grillen grilles', 'oven-mitt':'ovnhandske ovnhandsker grydelap grydelapper',
  'kitchen-timer':'minutur minuturet køkkenur timeren'
 } as const
-export type KitchenIconName=keyof typeof actions|keyof typeof foods|keyof typeof tools
+export type KitchenIconName=keyof typeof extraActions|keyof typeof actions|keyof typeof foods|keyof typeof tools
 function index<T extends Record<string,string>>(table:T){
  const lookup=new Map<string,keyof T>()
  for(const k in table)for(const word of table[k].split(' '))lookup.set(word,k)
@@ -118,6 +138,7 @@ export function stepIcons(text:string){
 
 // Full words in the title or collection name, not a garnish somewhere in the recipe.
 const topics:Partial<Record<ArtId,string>>={
+ 'carrot-soup':'gulerodssuppe gulerodssuppen','frikadeller':'frikadeller frikadelle',
  pie:'tærte hindbærtærte æbletærte jordbærtærte bærtærte', pasta:'pasta spaghetti tomatpasta pastaret',
  coffee:'kaffe kaffepause cappuccino espresso', bread:'brød surdejsbrød surdej landbrød',
  pot:'gryderet simreret suppe tomatsuppe grøntsagssuppe', bowl:'bagning kagedej bolledej',

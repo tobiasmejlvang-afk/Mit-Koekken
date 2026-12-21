@@ -83,7 +83,7 @@ export function Photos({items,set,label='billede',cover=false,onBusy}:{items:Pho
  <input hidden ref={ref} type="file" aria-label={'Vælg '+label} accept="image/jpeg,image/png,image/webp" multiple onChange={e=>pick(e.target.files)}/>
  <input hidden ref={camera} type="file" accept="image/*" capture="environment" aria-label={'Fotografér '+label} onChange={e=>pick(e.target.files)}/>
  <div className={cover&&!items.length?'drop':'row'}>{cover&&!items.length&&<><Icon name="image" size={32}/><small>Træk billeder hertil. Du beholder originalerne.</small></>}
- <B icon="image" disabled={busy} on={()=>ref.current?.click()}>{busy?'Indlæser …':'Vælg foto'}</B>
+ <B icon="photo-add" disabled={busy} on={()=>ref.current?.click()}>{busy?'Indlæser …':'Vælg foto'}</B>
  <B title={'Kamera til '+label} icon="camera" disabled={busy} on={()=>camera.current?.click()}/></div>
  {err&&!p&&<p role="alert">{err}</p>}
  {p&&<Modal title="Udsnit og lys" close={()=>choose(-1)}><div className="frame"><CropPreview original={p.original} crop={c}/></div>

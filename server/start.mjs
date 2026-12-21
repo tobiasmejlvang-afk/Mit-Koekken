@@ -7,8 +7,8 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { jsonBody, respond, Problem, MiB } from './common.mjs'
 import { importLink } from './links.mjs'
-import { modelConfig, runModel } from './model.mjs'
 import { snapshotStore, sameSecret } from './sync.mjs'
+import { createKitchen, isKitchenPath, maxBody, unavailable } from './kitchen/kitchen.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const media = new Map(Object.entries({
@@ -65,7 +65,7 @@ export function createApp(env = process.env, appRoot = root) {
   const port = Number(env.BK_PORT || 4173)
   const tls = !!(env.BK_TLS_CERT && env.BK_TLS_KEY)
   const token = env.BK_SYNC_TOKEN || ''
-  const provider = modelConfig(env)
+  const kitchen = createKitchen(env)
   const storage = snapshotStore(path.join(appRoot, '.bk-data'))
   const dist = path.join(appRoot, 'dist')
   const origin = env.BK_ORIGIN || ''
@@ -108,7 +108,7 @@ export function createApp(env = process.env, appRoot = root) {
         throw new Problem(403, 'Åbn appen direkte på serverens adresse.')
       }
       if (pathname === '/api/status' && method === 'GET') {
-        return respond(res, 200, { sync: !!token, ai: !!provider, link: true, provider: provider?.provider || '' })
+        return respond(res, 200, { sync: !!token, ai: false, link: true, ...kitchen.status, provider: '' })
       }
       if (pathname === '/api/sync' && ['GET', 'PUT'].includes(method)) {
         if (!token) throw new Problem(503, 'Synkronisering er slået fra på serveren. Dine data ligger lokalt.')
@@ -124,18 +124,26 @@ export function createApp(env = process.env, appRoot = root) {
         res.writeHead(303, { Location: '/', 'Cache-Control': 'no-store' })
         return res.end()
       }
-      if (method === 'POST' && ['/api/link', '/api/ai'].includes(pathname)) {
+      // Gratisudgaven læser aldrig gamle modelindstillinger.
+      if (pathname === '/api/ai') throw new Problem(503, 'Brug enhedens funktioner eller den lokale billedmodel.')
+      if (isKitchenPath(pathname)) {
+        if (!accessAllowed(env, req, res)) throw new Problem(401, unavailable)
+        if (method !== 'POST') throw new Problem(405, 'Brug POST.')
+        if (req.headers.origin !== current) throw new Problem(403, 'Åbn appen direkte på serverens adresse.')
+      }
+      if (method === 'POST' && (isKitchenPath(pathname) || pathname === '/api/link')) {
         if (running >= 4) throw new Problem(429, 'Serveren er optaget. Prøv igen om lidt.')
         running++
         const controller = new AbortController()
         res.once('close', () => controller.abort())
         try {
-          if (pathname === '/api/link') {
-            const { url } = await jsonBody(req, 16 * 1024)
-            return respond(res, 200, await importLink(url, { signal: controller.signal }))
+          if (isKitchenPath(pathname)) {
+            const body = await jsonBody(req, maxBody(pathname))
+            const result = await kitchen(pathname, body, controller.signal)
+            return respond(res, result.status, result.body)
           }
-          if (!provider) throw new Problem(503, 'AI er ikke konfigureret på serveren. Brug lokal aflæsning eller indtast selv.')
-          return respond(res, 200, await runModel(provider, await jsonBody(req, 24 * MiB), controller.signal))
+          const { url } = await jsonBody(req, 16 * 1024)
+          return respond(res, 200, await importLink(url, { signal: controller.signal }))
         } finally { running-- }
       }
       if (api) notFound()

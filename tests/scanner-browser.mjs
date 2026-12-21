@@ -89,6 +89,12 @@ try {
       await page.locator('.scanPreview canvas').waitFor()
       await take('20-etiketter')
       await button('Læs etiketter lokalt').click()
+      await button('Bekræft udvalg (0)').waitFor()
+      assert.equal(await page.getByLabel(/^Medtag vare /).count(),2)
+      for(const field of await page.getByLabel(/^Medtag vare /).all()){
+        assert.equal(await field.isChecked(),false)
+        await field.check()
+      }
       await button('Bekræft udvalg (2)').waitFor()
       await page.getByText(/2 fund er samlet/).waitFor()
       assert.equal(await page.getByLabel('Råvare 1').inputValue(),'mælk')

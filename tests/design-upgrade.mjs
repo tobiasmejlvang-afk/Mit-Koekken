@@ -152,11 +152,32 @@ async function checkCache(p,summary){
  },summary.key)
  assert.deepEqual(observed,{names:[summary.key],count:summary.cached})
 }
+// The package is not deployed. Pin C to the original bytes listed in
+// Indhold.json (3.0.0), independently of the files in the new build.
+const brandSHA256={
+ 'app-icon-1024.png':'14d4fe7243ad4105c01b3b52cd0861e39546541ad1b0b64e0d6981042ef841fc',
+ 'app-icon-180.png':'4594a7facceac71a14b585356677d7c45397502499838726b45062cbbfe6a8de',
+ 'app-icon-192.png':'10e7f70059ea5e3e877f4d4356be7eeda4216889387df3335d9e8d71077b5b65',
+ 'app-icon-32.png':'c3affe8b14d8a0e67617b06d4cb907287f8deb9a345ff7943308f34c88642beb',
+ 'app-icon-512.png':'548fa53115ccd95c5af5cba1b31469b3121bceba6be2fc19c770f99051e6e69a',
+ 'app-icon-maskable-512.png':'eeae82d78e6de2345d3797a6a671ad2c9ceceefc393a072823da7bec517a692d',
+ 'app-icon-maskable.svg':'7d6ac3cb4361a4c7a2cff4669c1f2b958b91a29441e227955d92202df0f17e8d',
+ 'app-icon.svg':'da0371cf65524aa1bc85abf408c261e209d907c93d5a1babfd428a64a7847878',
+ 'mark-inverse.png':'686957a77c434ce5e397fc4020bdfa36e62cd5c0ceb6202232579f508c9c974d',
+ 'mark-inverse.svg':'fc2219031a3800e4e3932babc932f32b7164209c1fd38b6ddfca415942effe9e',
+ 'mark-mono.png':'dd80c65b2fc4c945b4cc1cde5c53dea9aee60f902375532d048fc8462f79437d',
+ 'mark-mono.svg':'3db2aa995cddd2e535628d8aea1f60e38a7b108ed798b32daaa094d68324de32',
+ 'mark.png':'9ccfbc5f4fce5c4129df02354887a8e405563229e4add326e1a99be8e96e0709',
+ 'mark.svg':'77d793fb119245f41dcb9c2b1a7db779162f0c10500b595582929b33fa31428c',
+ 'mit-koekken-inverse.svg':'a9c521e3c88cc6585f8285ef0c035ac978cf1ca07d1d2acd2bdcc5a76718680c',
+ 'mit-koekken.svg':'3614e3b6c36e020c6d1c60afa350bf0e889532dd7633fbaca3d151a92abee39a',
+}
+const chefIcons=['mk-ai-compare','mk-ai-confirm','mk-ai-handwriting','mk-ai-print','mk-ai-recipe-search','mk-ai-retake','mk-ai-review','mk-ai-shelf','mk-ai-source','mk-ai-zoom-line']
 async function verifyOffline(p,base){
  await p.context().setOffline(true)
  await p.reload({waitUntil:'domcontentloaded'})
  await p.getByText('Offline · Du arbejder lokalt',{exact:false}).first().waitFor()
- const counts=await p.evaluate(async base=>{
+ const observed=await p.evaluate(async ({base,brandFiles})=>{
   const [key]=await caches.keys().then(keys=>keys.filter(v=>v.startsWith('mit-koekken-')))
   const cache=await caches.open(key)
   const paths=(await cache.keys()).map(req=>new URL(req.url).pathname)
@@ -168,12 +189,28 @@ async function verifyOffline(p,base){
     await img.decode()
     if(!img.naturalWidth||!img.naturalHeight)throw Error('Offline decoding failed '+path)
   }
-  const sprite=await fetch(base+'icons/sprite.svg')
-  const xml=new DOMParser().parseFromString(await sprite.text(),'image/svg+xml')
-  const ids=[...xml.querySelectorAll('symbol')].map(e=>e.id)
-  return [art.length,badges.length,ids.length,new Set(ids).size]
- },base)
- assert.deepEqual(counts,[24,8,167,167],'All illustrations, badges and symbols are available offline')
+  const hashes={}
+  for(const name of brandFiles){
+    const response=await cache.match(base+'brand/'+name)
+    if(!response?.ok)throw Error('Missing cached logo '+name)
+    const digest=await crypto.subtle.digest('SHA-256',await response.arrayBuffer())
+    hashes[name]=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('')
+  }
+  async function symbols(file){
+    const sprite=await fetch(base+file)
+    const xml=new DOMParser().parseFromString(await sprite.text(),'image/svg+xml')
+    if(!sprite.ok||xml.querySelector('parsererror'))throw Error('Invalid offline sprite '+file)
+    return [...xml.querySelectorAll('symbol')].map(e=>e.id).sort()
+  }
+  const ids=await symbols('icons/sprite.svg')
+  return {counts:[art.length,badges.length,ids.length,new Set(ids).size],
+    chef:await symbols('koekken/ai.svg'),hashes}
+ },{base,brandFiles:Object.keys(brandSHA256)})
+ assert.deepEqual(observed.counts,[30,8,179,179],'All illustrations, badges and symbols are available offline')
+ assert.deepEqual(observed.chef,chefIcons,'Separate chef sprite available offline')
+ assert.equal(Object.keys(brandSHA256).length,16)
+ assert.deepEqual(observed.hashes,brandSHA256,'The actual offline cache must contain the 16 original C assets')
+ console.log('PASS',base,'16 logo SHA-256 values, 30 illustrations, 8 badges, 179 + 10 symbols offline')
  await change(p,'cookbook')
  await p.locator('[data-art]').first().waitFor()
  await p.locator('[data-badge="favorite"]').first().waitFor()
@@ -183,6 +220,24 @@ async function verifyOffline(p,base){
   return [paths.some(x=>x.startsWith('data:image/')),paths.some(x=>x.includes(base+'koekken/maerker/')),paths.some(x=>x.includes(base+'koekken/')&&x.endsWith('.webp')),paths.some(x=>x.includes(base+'photos/'))]
  },base)
  assert.deepEqual(visible,[true,true,true,true],'Offline recipe photo, badge, illustration and embedded example photo')
+ const home=p.getByRole('link',{name:'Mit Køkken – hjem',exact:true})
+ assert.equal(await home.count(),1)
+ for(const [width,height,theme,asset] of [
+   [1440,1000,'light','mit-koekken'],[1440,1000,'dark','mit-koekken-inverse'],
+   [320,844,'dark','mark-inverse'],[320,844,'light','mark'],
+ ]){
+   await p.setViewportSize({width,height})
+   await p.emulateMedia({colorScheme:theme})
+   await p.waitForFunction(({theme,path})=>{
+     const logo=document.querySelector('a[href="#home"] img')
+     return document.documentElement.dataset.theme===theme&&logo?.naturalWidth>0&&
+       new URL(logo.currentSrc).pathname===path
+   },{theme,path:base+'brand/'+asset+'.svg'})
+ }
+ await home.click()
+ await p.waitForURL(/#home$/)
+ await p.setViewportSize({width:1440,height:1000})
+ console.log('PASS',base,'responsive home link and system theme switch while offline')
  await change(p,'cook')
  assert.equal(await p.getByRole('timer').count(),2)
  const step=await p.locator('main img').first().getAttribute('src')
@@ -200,6 +255,13 @@ async function run(browser,folder,base){
    const path=req.url.split('?')[0]
    const name=path===base?base+'index.html':path
    if(offline&&path!==base+'sw.js')errors.push(['Unexpected network fallback while offline',path])
+   // The Windows import screen reads local server capabilities. This
+   // disposable server has no configured model, pairing or remote storage.
+   if(!offline&&base==='/'&&path==='/api/status'&&req.method==='GET'){
+     res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'})
+     res.end(JSON.stringify({sync:false,ai:false,provider:'',link:true}))
+     return
+   }
    if(req.method!=='GET'||!current.has(name)){
      errors.push(['local request',req.method,path])
      res.writeHead(404);res.end();return
@@ -255,11 +317,20 @@ async function run(browser,folder,base){
    assert.deepEqual(JSON.parse(prior.get(base+'manifest.webmanifest')),JSON.parse(next.get(base+'manifest.webmanifest')))
    await change(p,'cook')
    const previousTitle=await p.title()
-   // A second idle browser profile must offer an explicit update while the active cook stays on the old build.
+   // Keep an unsaved text import open in a second profile while the
+   // first profile is cooking. Only offer the update once the user leaves.
    const second=await profile(),fresh=await second.newPage()
    await load(fresh,url+'#backup')
    await checkCache(fresh,a)
    assert.equal((await stored(fresh)).data,undefined)
+   const draftText='Prøvebrød\n2 personer\n½ tsk. salt\nBag ved 200 °C.'
+   // The textarea is nested in its label. React also writes its value to
+   // the text node, so a literal label-text match can stop matching on edit.
+   const importText=fresh.locator('main textarea')
+   await change(fresh,'text')
+   assert.equal(await fresh.getByLabel('Opskriftstekst',{exact:true}).count(),1)
+   await importText.fill(draftText)
+   assert.equal(await importText.inputValue(),draftText)
    current=next
    await Promise.all([p,fresh].map(async tab=>{
      await tab.evaluate(async()=>{
@@ -268,9 +339,16 @@ async function run(browser,folder,base){
      })
      await tab.waitForFunction(async()=>!!(await navigator.serviceWorker.getRegistration()).waiting,null,{timeout:210000})
    }))
+   assert.equal(await fresh.getByRole('button',{name:'Opdatér nu'}).count(),0)
+   assert.equal(await importText.inputValue(),draftText)
+   await change(fresh,'backup')
    await Promise.all([fresh.waitForEvent('load'),click(fresh,'Opdatér nu')])
    await fresh.locator('main h1').first().waitFor()
    await checkCache(fresh,b)
+   await change(fresh,'text')
+   assert.equal(await importText.inputValue(),draftText,'Pending import must survive the update')
+   console.log('PASS',folder,'no automatic reload during import, pending text preserved after explicit update')
+   await change(fresh,'backup')
    assert.equal(await p.title(),previousTitle)
    assert.equal(await p.getByRole('button',{name:'Opdatér nu'}).count(),0)
    assert.equal(await p.getByRole('timer').count(),2)

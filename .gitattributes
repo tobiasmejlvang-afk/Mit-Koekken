@@ -1,0 +1,2 @@
+public/brand/*.svg -text
+docs/brand/*.svg -text

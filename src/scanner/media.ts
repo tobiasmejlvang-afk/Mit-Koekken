@@ -102,11 +102,4 @@ export async function renderPage(p:Page, max=2600, preview=false):Promise<HTMLCa
   ctx.drawImage(img,-img.naturalWidth/2,-img.naturalHeight/2)
   return canvas
 }
-export async function externalImages(pages:Page[]) {
-  const images:string[]=[]
-  for(const p of pages) images.push(jpeg(await renderPage(p,1664),.84))
-  if(images.reduce((total,x)=>total+x.length,0)>23*1024*1024)
-    throw Error('Billedserien er for stor. Vælg færre billeder, eller læs dem lokalt.')
-  return images
-}
 

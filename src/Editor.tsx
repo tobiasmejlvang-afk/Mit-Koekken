@@ -1,5 +1,5 @@
 import {useState,useRef} from 'react'
-import {B,Box,Check,Empty,Field,Head,Modal,Num,Select,swap,upsert,useKitchen,amount} from './ui'
+import {B,Box,Icon,Check,Empty,Field,Head,Modal,Num,Select,swap,upsert,useKitchen,amount} from './ui'
 import {parseIngredient,suggestTags} from './domain'
 import {type Ingredient,type Recipe,blank} from './types'
 import {Photos} from './Photos'
@@ -15,7 +15,7 @@ function IngredientField({x,change,i}:{x:Ingredient,change:(v:Ingredient)=>void,
  <div className="half"><Num label="Mængde" value={x.amount} set={amount=>update({amount,uncertain:false})}/><Num label="Op til" value={x.max??null} set={max=>update({max:max??undefined})}/></div>
  <div className="half"><Field label="Enhed" value={x.unit} set={unit=>update({unit})}/><Field label="Råvare" value={x.name} set={name=>update({name})}/></div>
  <div className="half"><Field label="Gruppe" value={x.group} set={group=>update({group})} holder="Fx Sauce"/><Field label="Tilberedningsnote" value={x.note} set={note=>update({note})}/></div>
- <div className="half"><Num label="Pakningsstørrelse" value={x.pack??null} set={pack=>update({pack:pack||undefined})}/><Field label="Enhed i pakken" value={x.packUnit||''} holder="Fx g" set={packUnit=>update({packUnit})}/></div><Check value={!!x.fixed} set={fixed=>update({fixed})}>Fast mængde ved portionsskift</Check>
+ <div className="half"><Num label="Pakningsstørrelse" value={x.pack??null} set={pack=>update({pack:pack||undefined})}/><Field label="Enhed i pakken" value={x.packUnit||''} holder="Fx g" set={packUnit=>update({packUnit})}/></div><Check value={!!x.fixed} set={fixed=>update({fixed})}><Icon name="fixed-amount"/>Fast mængde ved portionsskift</Check>
  {x.uncertain&&<B on={()=>update({uncertain:false})}>Bekræft linje</B>}</div></details></div>
 }
 export default function Editor(){
@@ -57,7 +57,7 @@ export default function Editor(){
  }
  function addLines(){batchText({text:'',rows:[]})}
  const photos=<Box title={gallery?'Opskriftens billeder':'Forsidebillede'}><Photos items={r.photos} set={photos=>update({photos})} onBusy={photoBusy} label="forsidebillede" cover/></Box>
- const tools=<div className="stack"><B disabled={busy} on={()=>commit()} c="primary" icon="save">{gallery?'Gem billeder':'Gem opskrift'}</B><B disabled={busy} on={()=>{update({});go('cookbook')}} icon="file-text">Gem som kladde</B>{problem&&<div role="alert" className="callout warn">{problem}</div>}</div>
+ const tools=<div className="stack"><B disabled={busy} on={()=>commit()} c="primary" icon="save">{gallery?'Gem billeder':'Gem opskrift'}</B><B disabled={busy} on={()=>{update({});go('cookbook')}} icon="recipe-draft">Gem som kladde</B>{problem&&<div role="alert" className="callout warn">{problem}</div>}</div>
  const stepBox=<Box title="Fremgangsmåde"><div className="stack">{r.steps.map((x,i)=>{
  const change=(p:Partial<typeof x>)=>update({steps:current.current.steps.map((a,k)=>i===k?{...a,...p}:a)})
  return <div key={i} className="stepEdit"><div className="between"><b>Trin {i+1}</b><fieldset disabled={busy} style={{padding:0,margin:0,border:0}}><RowTools i={i} len={r.steps.length} move={k=>update({steps:swap(r.steps,i,k)})} del={()=>update({steps:r.steps.filter((_,k)=>k!==i)})}/></fieldset></div>
@@ -86,6 +86,6 @@ export default function Editor(){
  <Check value={r.favorite} set={favorite=>update({favorite})}>Favorit</Check>
  <label>Mine noter<textarea value={r.notes} onChange={e=>update({notes:e.target.value})}/></label>{tools}
  </div></Box></aside></div>}
- {duplicate&&dupe&&<Modal title="Mulig dublet" close={()=>warn(false)}><p>Du har allerede gemt “{dupe.title}”. Vil du beholde begge?</p><B to="recipe" id={dupe.id}>Åbn eksisterende</B><B on={()=>commit(true)} c="primary">Behold begge</B></Modal>}</>
+ {duplicate&&dupe&&<Modal title="Mulig dublet" close={()=>warn(false)}><p><Icon name="duplicate-review"/> Du har allerede gemt “{dupe.title}”. Vil du beholde begge?</p><B to="recipe" id={dupe.id}>Åbn eksisterende</B><B on={()=>commit(true)} c="primary">Behold begge</B></Modal>}</>
 }
 

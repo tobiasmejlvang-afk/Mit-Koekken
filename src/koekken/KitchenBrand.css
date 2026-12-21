@@ -1,0 +1,36 @@
+/* Behold hjemlinkets placering, fokus og trykflade. */
+.bar a.logo.mk-brand-home {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 198px;
+  min-width: 44px;
+  min-height: 44px;
+  flex: none;
+  padding: 0;
+}
+.mk-brand { display: block; width: 100%; }
+.bar a.mk-brand-home .mk-brand > img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 542 / 128;
+  object-fit: contain;
+}
+@media (max-width: 1150px) {
+  .bar a.logo.mk-brand-home { width: 164px; }
+}
+@media (max-width: 1000px) {
+  .bar a.logo.mk-brand-home { width: 152px; }
+}
+@media (max-width: 840px) {
+  .bar a.logo.mk-brand-home { width: 180px; }
+}
+@media (max-width: 430px) {
+  .bar a.logo.mk-brand-home { width: 152px; }
+}
+@media (max-width: 365px) {
+  .bar a.logo.mk-brand-home { width: 44px; }
+  .bar .mk-brand-home .mk-brand { width: 36px; }
+  .bar a.mk-brand-home .mk-brand > img { aspect-ratio: 1; }
+}

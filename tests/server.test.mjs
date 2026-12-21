@@ -9,7 +9,7 @@ import { Readable } from 'node:stream'
 import { gzipSync } from 'node:zlib'
 import { createApp } from '../server/start.mjs'
 import { publicIP, resolveTarget, extractRecipe, importLink } from '../server/links.mjs'
-import { checkAnswer, modelConfig } from '../server/model.mjs'
+import { checkAnswer, modelConfig, runModel } from '../server/model.mjs'
 
 const token = 'testtoken'.repeat(4)
 const headers = { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }
@@ -156,7 +156,7 @@ test('Modellens format valideres før brug', () => {
   assert.throws(() => checkAnswer('recipe',{...recipe,portions:-2}),{status:502})
 })
 
-test('Modeladapter mod lokal testserver, ingen ægte model eller private filer', async t => {
+test('Gammel modelrute lukket. Isoleret adapter mod lokal testserver', async t => {
   const calls = []
   const endpoint = await listen(t, http.createServer(async (req,res) => {
     let raw = ''
@@ -165,17 +165,25 @@ test('Modeladapter mod lokal testserver, ingen ægte model eller private filer',
     const output = [{ok:true},{items:['1 l mælk','tomat']},{items:3}][calls.length-1]
     res.end(JSON.stringify({choices:[{message:{content:JSON.stringify(output)}}]}))
   }))
-  const {api} = await start(t,{BK_AI_URL:endpoint+'/chat/completions',BK_AI_MODEL:'test',BK_AI_KEY:'hemmelig'})
+  const old = {BK_AI_URL:endpoint+'/chat/completions',BK_AI_MODEL:'test',BK_AI_KEY:'hemmelig'}
+  const {api} = await start(t,old)
   const url = api + '/api/ai'
   assert.equal((await (await fetch(api + '/api/status')).text()).includes('hemmelig'),false)
-  assert.deepEqual(await (await fetch(url,send({kind:'test'}))).json(), {ok:true})
+  const status=await (await fetch(api+'/api/status')).json()
+  assert.equal(status.ai,false)
+  assert.equal(status.provider,'')
+  assert.equal((await fetch(url,send({kind:'test'}))).status,503)
+  assert.equal(calls.length,0)
+  const checkAdapter = body => runModel(modelConfig(old),body,new AbortController().signal)
+  assert.deepEqual(await checkAdapter({kind:'test'}), {ok:true})
   const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='
-  assert.equal((await fetch(url,send({kind:'test',images:[png]}))).status,400)
-  assert.equal((await fetch(url,send({kind:'fridge',images:['https://side.dk/photo.png']}))).status,400)
-  assert.equal((await fetch(url,send({kind:'fridge',images:['data:image/jpeg;base64,AAAA']}))).status,400)
+  await assert.rejects(checkAdapter({kind:'test',images:[png]}),{status:400})
+  await assert.rejects(checkAdapter({kind:'fridge',images:['https://side.dk/photo.png']}),{status:400})
+  await assert.rejects(checkAdapter({kind:'fridge',images:['data:image/jpeg;base64,AAAA']}),{status:400})
   const payload = {kind:'fridge',images:[png]}
-  assert.deepEqual(await (await fetch(url,send(payload))).json(), {text:'1 l mælk\ntomat'})
-  assert.equal((await fetch(url, send(payload))).status,502)
+  assert.equal((await fetch(url,send(payload))).status,503)
+  assert.deepEqual(await checkAdapter(payload), {text:'1 l mælk\ntomat'})
+  await assert.rejects(checkAdapter(payload),{status:502})
   assert.equal(calls.length,3)
   assert.equal(calls[0].authorization, 'Bearer hemmelig')
   assert.equal(calls[1].body.messages[1].content[1].image_url.url,png)

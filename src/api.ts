@@ -16,6 +16,6 @@ export async function api(path:string,options:RequestInit={}):Promise<Response>{
  const key=pairing()
  if(path==='/api/status')return Response.json({ai:false,sync:false,provider:'',link:Boolean(cloud&&key)})
  if(path==='/api/link'&&key&&cloud)return cloudRequest('recipe',key,options)
- return Response.json({error:path==='/api/link'?'Forbind med din køkkenkode, eller indsæt teksten.':'GitHub-udgaven har ingen tilsluttet AI-model. Brug lokal hjælp eller kør din egen server.'},{status:503})
+ return Response.json({error:path==='/api/link'?'Forbind med din køkkenkode, eller indsæt teksten.':'På GitHub Pages kan du bruge billedlæsning på denne enhed.'},{status:503})
 }
 

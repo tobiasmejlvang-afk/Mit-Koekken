@@ -12,6 +12,7 @@ import {art,badges} from '../src/koekken/design.ts'
 
 // Only the bundled files, still requiring a local GET without query or body.
 const designAssets=new Set([
+ 'koekken/ai.svg',
  ...Object.keys(art).map(id=>'koekken/'+id+'.webp'),
  ...Object.keys(badges).map(id=>'koekken/maerker/'+id+'.svg')
 ])

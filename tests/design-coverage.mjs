@@ -4,16 +4,16 @@ import assert from 'node:assert/strict'
 import {initial,validate} from '../src/store.ts'
 import {blank,emptyStock} from '../src/types.ts'
 import {parseIngredient} from '../src/domain.ts'
-import {art,actions,badges,tools,foods} from '../src/koekken/design.ts'
+import {art,actions,extraActions,badges,tools,foods} from '../src/koekken/design.ts'
 
 const base=new URL(process.argv[2]||'http://127.0.0.1:4173/')
 assert(['127.0.0.1','localhost'].includes(base.hostname))
-const symbols=Object.keys({...actions,...foods,...tools})
+const symbols=Object.keys({...actions,...foods,...tools,...extraActions})
 const expected={art:Object.keys(art),badge:Object.keys(badges),icon:symbols,
- mk:['MealSlot','PortionStepper','IngredientRow','PantryItem','MatchBar','KitchenTimer','IllustratedEmpty','TasteNote']}
+ mk:['MealSlot','PortionStepper','IngredientRow','PantryItem','MatchBar','KitchenTimer','IllustratedEmpty','TasteNote','RecipeCard','CheckAtHome']}
 const found=Object.fromEntries(Object.keys(expected).map(k=>[k,new Map()]))
-const dishes=['Pasta med tomat','Æbletærte','Kaffe','Surdejsbrød','Suppe','Spejlæg','Kagedej','Tærtedej','Snitning af grønt','Basilikum','Smør','Tomatsalat','Citron','Gulerødder','Chili','Champignon','Rester fra i går','Kolonialvarer','Familiens opskrift']
-const list='tomater chili hvidløg løg citron champignon broccoli peberfrugt kartofler avocado ærter basilikum jordbær brød parmesan smør spaghetti ris kylling rejer olie salt honning chokolade'.split(' ')
+const dishes=['Pasta med tomat','Æbletærte','Kaffe','Surdejsbrød','Suppe','Spejlæg','Kagedej','Tærtedej','Snitning af grønt','Basilikum','Smør','Tomatsalat','Citron','Gulerødder','Chili','Champignon','Rester fra i går','Kolonialvarer','Familiens opskrift','Gulerodssuppe med chili','Mormors frikadeller']
+const list='tomater chili hvidløg løg citron champignon broccoli peberfrugt kartofler avocado ærter basilikum jordbær brød parmesan smør spaghetti ris kylling rejer olie salt honning chokolade mælk'.split(' ')
 const steps=['Brug kniv og skærebræt.','Find piskeriset og en kagerulle.','Brug en paletkniv og en suppeske.','Varm en stegepande på komfuret.','Sæt fadet i ovnen med ovnhandsker.','Varm i mikroovnen.','Brug en airfryer.','Kør saucen i en blender.','Kom mel i røremaskinen.','Brug et målebæger og en måleske.','Riv ost på et rivejern.','Hæld gennem et dørslag.','Ælt i en røreskål.','Rør og lad simre.','Grill i 3 minutter. Sæt et minutur.']
 const recipes=dishes.map((title,i)=>({...blank(title),id:'ret-'+i,minutes:i===2?30:45,servings:2,
  favorite:i===0,ingredients:[parseIngredient('200 g spaghetti')],steps:[{text:'Servér.',photos:[]}]}))
@@ -22,7 +22,8 @@ recipes[0].ingredients=list.map(s=>parseIngredient('10 g '+s))
 recipes[0].steps=steps.map(text=>({text,photos:[]}))
 const stock=['Tomater','Ærter','Mælk'].map((name,i)=>({...emptyStock(),name,id:'vare-'+i,
  place:i===1?'Fryser':'Køleskab',date:'2027-01-03',first:i===0,confirmed:i!==2,unit:'g',amount:i===2?null:5}))
-const fixture=validate({...initial(),recipes,stock,updated:Date.now(),theme:'system'})
+const duplicate={...recipes[0],id:'draft'}
+const fixture=validate({...initial(),recipes,drafts:[duplicate],stock,updated:Date.now(),theme:'system'})
 const browser=await chromium.launch({channel:'msedge',headless:true,timeout:120000})
 try{
  const ctx=await browser.newContext({viewport:{width:1440,height:980},serviceWorkers:'block',locale:'da-DK',timezoneId:'Europe/Copenhagen'})
@@ -72,7 +73,10 @@ try{
  }
  await p.goto(base.href,{waitUntil:'domcontentloaded',timeout:120000})
  await p.locator('main').waitFor()
- for(const s of ['cookbook','fridge','plan','list','fridgeScan']){await goto(s);await collect(s+' (tom)')}
+ for(const s of ['cookbook','fridge','plan','list','fridgeScan','add','assistant','scan','file','settings','taste']){await goto(s);await collect(s+' (tom)')}
+ await goto('list')
+ await p.getByRole('button',{name:'Tilføj vare',exact:true}).click()
+ await collect('list (egen vare)')
  await load(fixture)
  for(const s of ['home','cookbook','fridge','matches','recipe/ret-0','version/ret-0']){await goto(s);await collect(s)}
  await goto('cookbook')
@@ -86,10 +90,28 @@ try{
   q.onsuccess=()=>{const r=q.result.transaction('kitchen').objectStore('kitchen').get('main');r.onsuccess=()=>ok(r.result)}
  }))
  assert.deepEqual(loaded,fixture,'Just visiting a page must not change user data')
+ await goto('editor/draft')
+ await p.getByText('Mængde, gruppe og note',{exact:true}).first().click()
+ await collect('editor (mængder)')
+ await p.getByRole('button',{name:'Gem opskrift',exact:true}).click()
+ await p.getByRole('dialog',{name:'Mulig dublet'}).waitFor()
+ await collect('editor (dublet)')
+ await p.keyboard.press('Escape')
+ await goto('backup')
+ await p.getByLabel('Vælg backupfil',{exact:true}).setInputFiles({
+  name:'test.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(fixture))
+ })
+ await p.getByRole('dialog',{name:'Gendan en kopi'}).waitFor()
+ await collect('backup (bekræftelse)')
+ await p.keyboard.press('Escape')
  const state=validate({...fixture,meals:recipes.slice(0,2).map((r,i)=>({id:'day-'+i,recipeId:r.id,date:'2026-12-17',servings:3,locked:i===0})),
- cook:{id:'cook',recipe:recipes[0],servings:3,step:0,timers:[{id:'one',name:'Sauce',end:Date.parse('2026-12-17T11:18:00Z')}]}})
+ cook:{id:'cook',recipe:recipes[0],servings:3,step:0,timers:[{id:'one',name:'Sauce',end:Date.parse('2026-12-17T12:05:00Z')}]}})
  await load(state)
- for(const s of ['plan','list','cook','finish']){await goto(s);await collect(s)}
+ for(const s of ['plan','list','cook','finish']){
+  await goto(s)
+  await collect(s)
+  if(s==='cook')assert.equal(await p.getByRole('timer',{name:'Sauce'}).innerText(),'01:05:00')
+ }
  await p.getByLabel(/Restportioner i køleskabet/).first().fill('2')
  await collect('finish (rest)')
  await p.emulateMedia({colorScheme:'dark'})
@@ -135,8 +157,8 @@ try{
   missing.push(...expected[k].filter(id=>!found[k].has(id)).map(id=>k+'/'+id))
  }
  console.log('Missing',missing)
- assert.deepEqual(sprite,{count:167,unique:167,bad:[]})
+ assert.deepEqual(sprite,{count:179,unique:179,bad:[]})
  assert.deepEqual(missing,[])
  assert.deepEqual(errors,[])
- console.log('PASS 24 illustrations / 72 icons / 8 badges / 8 components and 167 sprite symbols')
+ console.log('PASS 30 illustrations / 84 icons / 8 badges / 10 components and 179 sprite symbols')
 }finally{await browser.close()}

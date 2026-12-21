@@ -1,12 +1,14 @@
 import {useEffect,useRef,useState} from 'react'
 import {api} from './api'
+import {inspectPages,KitchenCheck,useKitchenFlags} from './koekken/ai/KitchenAssist'
+import type {Kind,decide} from './koekken/ai/kitchen'
 import {Head,Icon} from './ui'
 import type {Data,Recipe,Stock} from './types'
 import {Capture} from './scanner/Capture'
 import {Confirm,Review,newItem,type Selection,type ReviewState} from './scanner/Review'
 import {Voice} from './scanner/Voice'
 import {collectLabels} from './scanner/labels'
-import {errorText,externalImages,limitBytes,maxPages,readPages,type Page} from './scanner/media'
+import {errorText,limitBytes,maxPages,readPages,type Page} from './scanner/media'
 import {readLocal} from './scanner/ocr'
 import {clearVision,combine,inspect,type Mode} from './scanner/vision'
 import './scanner/scan.css'
@@ -41,12 +43,13 @@ export default function Import({page,go,data,edit,saveStock}:Props){
   const [text,changeText]=useState(savedText)
   const [url,setUrl]=useState(staging.url)
   const [manualLink,setManualLink]=useState(false)
-  const [provider,showProvider]=useState('')
   const [busy,progress]=useState('')
   const [listening,active]=useState(false)
   const [error,warn]=useState('')
   const job=useRef<AbortController|null>(null)
   const pages=images[mode]
+  const flags=useKitchenFlags()
+  const [picked,inspectResult]=useState<Awaited<ReturnType<typeof inspectPages>>>()
   const capture=['scan','file','fridgeScan'].includes(page)
   const link=page==='link',voice=page==='voice'
   function setPages(next:Page[]){
@@ -70,13 +73,13 @@ export default function Import({page,go,data,edit,saveStock}:Props){
   useEffect(()=>{
     warn('')
     progress('')
+    inspectResult(undefined)
     const controller=new AbortController()
-    if(capture||link)api('/api/status',{cache:'no-store',signal:controller.signal})
+    if(link)api('/api/status',{cache:'no-store',signal:controller.signal})
       .then(r=>r.ok?r.json():null).then(v=>{
         if(controller.signal.aborted)return
         if(link)setManualLink(v?.link!==true)
-        showProvider(v?.ai===true&&typeof v.provider==='string'?v.provider:'')
-      }).catch(()=>{if(!controller.signal.aborted){if(link)setManualLink(true);showProvider('')}})
+      }).catch(()=>{if(!controller.signal.aborted){if(link)setManualLink(true)}})
     return ()=>{
       controller.abort()
       job.current?.abort()
@@ -117,20 +120,38 @@ export default function Import({page,go,data,edit,saveStock}:Props){
     setReview({original,current,source,doubt,pages:sourcePages,via:page})
     go('review')
   }
-  function read(external:boolean){
-    run(external?'Sender de valgte udsnit …':'Gennemgår siderne …',async signal=>{
-      const results=external?{texts:[(await request('ai',{kind:mode,images:await externalImages(pages)},signal)).text],doubt:[]}
-        :await readLocal(pages,progress,signal,fridge)
+  function smart(kind:Kind,onPC:boolean){
+    run(kind==='handwriting'?'Sammenligner to aflæsninger …':'Gennemgår billederne …',async signal=>{
+      const result=await inspectPages(kind,pages,signal,onPC,progress)
+      if(!signal.aborted)inspectResult(result)
+    })
+  }
+  function finishSmart(result:ReturnType<typeof decide>){
+    if(!picked)return
+    if(fridge){
+      const items=result.names.map(({name,sources})=>({
+        ...newItem(place,{name,sources,raw:[name],pack:null,unit:''}),checked:false
+      }))
+      setSelection({place,pages,items,texts:pages.map((_,i)=>picked.data.items.filter(it=>it.image===i).map(it=>it.text).join('\n')),model:true})
+      go('confirm')
+    }else{
+      draft(result.original,(picked.data.kind==='handwriting'?'Håndskrift · to aflæsninger':'Tryk · tekstlæsning')+(picked.onPC?' · pc':' · denne enhed'),result.doubt,pages,result.current)
+    }
+    inspectResult(undefined)
+  }
+  function read(){
+    run('Gennemgår siderne …',async signal=>{
+      const results=await readLocal(pages,progress,signal,fridge)
       if(signal.aborted)return
       const {texts,doubt}=results
       if(fridge){
-        setSelection({place,pages,texts,items:collectLabels(texts,external).map(f=>newItem(place,f)),model:external})
+        setSelection({place,pages,texts,items:collectLabels(texts,false).map(f=>({...newItem(place,f),checked:false})),model:false})
         go('confirm')
       } else {
         const original=texts.join('\n\n').trim()
         if(!original)throw Error('Der blev ikke fundet læsbar tekst. Prøv et nærmere udsnit eller indsæt teksten selv.')
-        const current='revised' in results ? results.revised.join('\n\n').trim():original
-        draft(original,external?'AI-aflæsning · '+provider:pages.map(p=>p.name).join(' · '),doubt,pages,current)
+        const current=results.revised.join('\n\n').trim()
+        draft(original,pages.map(p=>p.name).join(' · '),doubt,pages,current)
       }
     })
   }
@@ -145,7 +166,7 @@ export default function Import({page,go,data,edit,saveStock}:Props){
       }
       signal.throwIfAborted()
       const captured=combine(vision.hits,collectLabels(texts)).map(f=>({
-        ...newItem(place,f),hits:f.hits,checked:!!f.raw.length
+        ...newItem(place,f),hits:f.hits,checked:false
       }))
       setSelection({place,pages,texts,items:captured,model:false,vision})
       go('confirm')
@@ -180,7 +201,8 @@ export default function Import({page,go,data,edit,saveStock}:Props){
       <button className="btn outline" onClick={()=>{job.current?.abort();job.current=null;progress('')}}>Afbryd</button>
     </div>}
     <fieldset disabled={!!busy}>
-      {capture?<Capture key={page} pages={pages} setPages={setPages} page={page} files={add} place={place} setPlace={v=>{staging.place=v;showPlace(v)}} provider={provider} read={read} recognize={recognize} busy={busy} error={warn} go={go}/>:
+      {capture&&picked?<KitchenCheck value={picked} finish={finishSmart} cancel={()=>inspectResult(undefined)}/>:
+      capture?<Capture smart={smart} pc={flags.scan} key={page} pages={pages} setPages={setPages} page={page} files={add} place={place} setPlace={v=>{staging.place=v;showPlace(v)}} read={read} recognize={recognize} busy={busy} error={warn} go={go}/>:
       page==='confirm'||page==='review'?
         page==='confirm'&&selection?<Confirm value={selection} change={items=>setSelection({...selection,items})} saveStock={save} stock={data.stock} go={go}/>:
         page==='review'&&review?<Review item={review} change={current=>setReview({...review,current})} edit={acceptRecipe} go={go} recipes={data.recipes}/>:

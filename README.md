@@ -1,8 +1,8 @@
-# Mit Køkken · 1.1.0
+# Mit Køkken · 3.0 Gratis
 
 [Åbn Mit Køkken](https://tobiasmejlvang-afk.github.io/Mit-Koekken/)
 
-Gem dine egne opskrifter, se hvilke retter du kan lave med det, du har, og følg ét trin ad gangen. Appen er på dansk og fungerer lokalt uden login.
+Gem dine egne opskrifter, se hvilke retter du kan lave med det, du har, og følg ét trin ad gangen. Appen er på dansk. Søgning, billedgenkendelse, tekstlæsning, planlægning og madlavning fungerer lokalt uden login, abonnement, API-nøgle eller betaling pr. scanning.
 
 ## Kom i gang
 
@@ -14,11 +14,17 @@ Gem dine egne opskrifter, se hvilke retter du kan lave med det, du har, og følg
 6. Planlagte måltider tælles sammen på indkøbslisten. Lageret ændres først, når du bekræfter et forbrug. En låst ret forbliver i madplanen ved ombytning. Vælg **Køleskabsdomino** for at planlægge ud fra fælles varer.
 7. I **Start madlavning** kan du have flere timere. Du skal holde appen åben for besked. Ved genstart beregnes tiden igen ud fra sluttidspunktet. Når retten er færdig, kan du gemme rester, smagsnote og foto. **Min version** bevarer originalen.
 
+### Køkkenchefen
+
+- **Håndskrift**. Vælg **Tjek håndskrift eller tryk linje for linje**. Håndskrift aflæses to gange, trykt tekst én gang. Ved uenighed kan du forstørre fotoet, vælge et forslag eller skrive selv. Godkend eller udelad hver linje. Tilføj oversete linjer, og tjek også ens svar, især ½ og 1½, tsk. og spsk., grader og tider.
+- **Bedste match i dit køkken**. Filtrér kogebogen og vælg, hvor mange der skal spise. Sammenlign op til tre forslag, se mangler og tjek mængder. Opskrifterne i hele listen er stadig tilgængelige. Antallet i sammenligningen ændrer ingen gemt opskrift.
+- **Find nye opskrifter**. Et separat indeks med 24 danske opskriftslinks kan gennemsøges lokalt. Når du åbner en kilde, kræver det net. Ved **Søg videre på nettet** får den valgte søgetjeneste dit søgeudtryk, når du åbner linket. Lad private oplysninger blive ude af søgefeltet.
+
 ### Find råvarer uden etiketter
 
-- Brug **Nærbillede** til én slags frugt, grønt eller en mejerivare ad gangen. Fyld billedet med varen i godt lys. Du kan vælge op til otte fotos.
+- Brug **Nærbillede** til én slags frugt, grønt eller en mejerivare ad gangen. Fyld billedet med varen i godt lys. Tjek for genskin, mørke og utydelige detaljer før du går videre. Du kan vælge op til otte fotos.
 - Vælg **Flere varer** til en hylde eller skuffe. Ved emballage kan du slå **Læs også etiketter** til. Det tager ekstra tid. **Læs etiketter lokalt** kan bruges til ren tekstgenkendelse.
-- Tryk på navnet under billedet for at se området. Hvis der mangler en vare, vælg **Undersøg én vare på fotoet**, tryk på den og tilpas rammen. Ret eventuelle fejl, markér de varer, du vil gemme, og tryk på **Bekræft udvalg**. Appen kan tage fejl og overse varer, især på en fyldt hylde.
+- Ingen nye fund er valgt på forhånd. Tryk på navnet under billedet for at se området. Hvis der mangler en vare, vælg **Undersøg én vare på fotoet**, tryk på den og tilpas rammen. Ret eventuelle fejl, markér de varer, du vil gemme, og tryk på **Bekræft udvalg**. Appen kan tage fejl og overse varer, især på en fyldt hylde.
 - Billedgenkendelsen er gratis og indbygget. Første hentning indeholder cirka 26 MB ekstra modeldata og programfiler til offlinebrug. Det første billede kan tage lidt længere tid. Fotos fra den lokale køleskabsscanner sendes ikke til en AI-tjeneste og gemmes ikke sammen med lagervarerne. Bekræftede lagervarer indgår i almindelig synkronisering, hvis den er slået til.
 
 ### Installer på Windows, tablet og mobil
@@ -26,6 +32,8 @@ Gem dine egne opskrifter, se hvilke retter du kan lave med det, du har, og følg
 Åbn linket øverst i Edge eller Chrome. Vent, til sidefoden viser **Klar offline**. Brug installationsikonet i adresselinjen eller menupunktet til installation som app. I Chrome på Android findes installation typisk under **Føj til startskærm**. Åbn i en normal browserprofil. Hvis du skifter browser, adresse eller enhed, har du en separat lokal kogebog.
 
 Til en privat pc med egen server skal du udpakke hele ZIP-filen og dobbeltklikke **Start Mit Koekken.cmd**. Den bruger Node.js 24 fra systemet eller en tilgængelig lokal Codex-runtime. Installér om nødvendigt [Node.js](https://nodejs.org/). Du kan også køre `node server/start.mjs` og åbne [den lokale app](http://127.0.0.1:4173/). Lad servervinduet stå åbent. Genstart via samme fil.
+
+En ny udgave kan opdatere ikonet i browserens cache før ændringen ses på styresystemets startskærm. Behold appen installeret, og undlad at rydde browserdata. Eksportér altid først, hvis du vil skifte adresse eller browserprofil.
 
 Den lokale server kan også bruges fra tablet og telefon via privat HTTPS. Se [servervejledningen](README-SERVER.md) om adgangskode, certifikater, en valgfri model og den manuelle synkronisering på dit eget netværk.
 
@@ -49,7 +57,7 @@ Når automatisk synkronisering er aktiv, sendes en krypteret kopi efter lokal la
 - Søgning, genkendelse af ingredienslinjer, portionsberegning, danske etiketter, lokal tekstgenkendelse, PDF-læsning og forslag til madplan kører i browseren. Dårlige fotos og håndskrift kan give fejl. Madplaner og opskriftsforslag bruger ordlister, beregninger og opskriftsskabeloner. Kontrollér altid forslag før brug.
 - Appen læser først tekstlaget i PDF-filer. En scannet side kan kræve tid og ledig hukommelse. Prøv færre sider ad gangen ved problemer.
 - Til linkimport kræves en server. Den lokale udgave læser strukturerede opskriftsdata fra offentlige hjemmesider. En tilsluttet GitHub-udgave understøtter et afgrænset udvalg af danske opskriftssider. Brug indsat tekst, hvis hjemmesiden blokerer hentning.
-- Ud over den lokale genkendelse kan du vælge en ekstern billedmodel. Den konfigureres separat i den lokale server og kontaktes kun ved aktivt valg. Appen vurderer ikke madens sikkerhed. Browserens diktering og stemmestyring kan sende lyd til browserleverandøren efter dit valg. Funktionerne afhænger af enheden.
+- GitHub Pages bruger kun den indbyggede billedlæser på enheden. På en [privat pc-server](README-SERVER.md#valgfri-billedhjælp-på-egen-pc) kan du frivilligt sætte en lokal Ollama-model op. Det kræver ny godkendelse af hvert sæt billeder. Vælg enhedens egne funktioner, hvis pc’en er slukket. Gemte opskrifter og kladder kan indgå i backup og synkronisering. Appen vurderer ikke madens sikkerhed. Browserens diktering og stemmestyring kan sende lyd til browserleverandøren efter dit valg. Funktionerne afhænger af enheden.
 - Gemte data kan bruges offline efter første fulde indlæsning. Når en opdatering er klar, vælger du selv tidspunktet. Færdiggør aktiv madlavning først.
 
 ## Udvikling
@@ -69,7 +77,7 @@ Med installeret Edge og en kørende lokal server kan du køre `node tests/flow.m
 
 ### Komponenter og materiale
 
-Designpakken leverer farver, fotos, bogmærket og grundstilarter. Skrifterne Fraunces og DM Sans distribueres med OFL-licenser i `public/fonts`. Ikonerne bruger [Lucide](https://lucide.dev/) og Feather med licens i `public/icons`. Tekstgenkendelse bruger [Tesseract.js lokalt](https://github.com/naptha/tesseract.js/blob/master/docs/local-installation.md) og dansk tessdata med licenser i `public/ocr`. PDF understøttes af [PDF.js](https://mozilla.github.io/pdf.js/). Se [PWA-installation](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Making_PWAs_installable) og [Playwright-emulering](https://playwright.dev/docs/emulation).
+Designpakken leverer appens logo med den åbne kogebog og gryden, ikoner, illustrationer, farver og grundstilarter. Skrifterne Fraunces og DM Sans distribueres med OFL-licenser i `public/fonts`. Ikonerne bruger [Lucide](https://lucide.dev/) og Feather med licens i `public/icons`. Tekstgenkendelse bruger [Tesseract.js lokalt](https://github.com/naptha/tesseract.js/blob/master/docs/local-installation.md) og dansk tessdata med licenser i `public/ocr`. PDF understøttes af [PDF.js](https://mozilla.github.io/pdf.js/). Se [PWA-installation](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Making_PWAs_installable) og [Playwright-emulering](https://playwright.dev/docs/emulation).
 
 Lokal billedgenkendelse bruger [Smart Fridge YOLO11n](https://huggingface.co/BeimingJingli/smart-fridge-yolo11n), [MobileNet V2](https://github.com/onnx/models/tree/main/validated/vision/classification/mobilenet) tilpasset med [Grocery Store Dataset](https://github.com/marcusklasson/GroceryStoreDataset) og [ONNX Runtime Web](https://onnxruntime.ai/docs/get-started/with-javascript/web.html). Se [modelbeskrivelse, træning og test](training/README.md) og [licenser](https://tobiasmejlvang-afk.github.io/Mit-Koekken/vision/info.html).
 

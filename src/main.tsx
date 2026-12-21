@@ -2,6 +2,7 @@ import {Cloud,CloudStatus} from './Cloud'
 import {createRoot} from 'react-dom/client'
 import {useEffect,useRef,useState} from 'react'
 import {needs} from './domain'
+import {currentHomeKeys} from './koekken/CheckAtHome'
 import {connect,download,persist} from './store'
 import {B,Icon,Kitchen,upsert,Empty,Modal} from './ui'
 import {blank,type Data,type Recipe,type Stock} from './types'
@@ -17,6 +18,7 @@ import Settings from './Settings'
 import './tokens.css'
 import './style.css'
 import './app.css'
+import {KitchenBrand} from './koekken/KitchenBrand'
 const root=createRoot(document.getElementById('root')!)
 function route(){const [raw='',obj='']=location.hash.slice(1).split('/');return {page:screens.slice(0,34).some(s=>s.id===raw)?raw:'home',id:decodeURIComponentSafe(obj)}}
 function decodeURIComponentSafe(v:string){try{return decodeURIComponent(v)}catch{return ''}}
@@ -41,9 +43,10 @@ function App({start}:{start:Data}){
  const old=latest.current,updated=Math.max(Date.now(),old.updated+1)
  const next={...old,...changes,updated},key=++seq.current
  if(message&&!reason)setUndo(old);else if(!message)setUndo(undefined)
- if(!reason&&!changes.checks&&Object.keys(old.checks).length&&(changes.meals||changes.recipes)){
-   const remaining=new Set(needs(next.recipes,next.meals,[]).map(row=>row.key))
-   next.checks=Object.fromEntries(Object.entries(old.checks).filter(([key])=>remaining.has(key)))
+ if(!reason&&!changes.checks&&Object.keys(old.checks).length&&(changes.meals||changes.recipes||changes.stock||changes.mode)){
+   const remaining=changes.meals||changes.recipes?new Set(needs(next.recipes,next.meals,[]).map(row=>row.key)):null
+   const home=Object.keys(old.checks).some(k=>k.startsWith('home:'))?currentHomeKeys(next):null
+   next.checks=Object.fromEntries(Object.entries(old.checks).filter(([k])=>k.startsWith('home:')?home?.has(k):!remaining||remaining.has(k)))
  }
  if(reason)setUndo(undefined)
  latest.current=next;set(next);setSaving(true)
@@ -102,7 +105,7 @@ function App({start}:{start:Data}){
  const importPage=['scan','file','text','link','voice','review','fridgeScan','confirm'].includes(page)
  return <Kitchen.Provider value={{d,page,id,go,back,put,toast,edit,save,undo,canUndo:!!undoData}}><Cloud disabled={saving||!!error}>
  <a href="#main" className="skip" onClick={e=>{e.preventDefault();document.querySelector('main')?.focus()}}>Spring til indhold</a>
- <header className="top"><div className="bar"><a href="#home" className="logo" onClick={e=>{e.preventDefault();go('home')}} aria-label={brand.name+' – hjem'}><img alt="" src={import.meta.env.BASE_URL+"brand/mark"+(dark?"-inverse":"")+".svg"}/><span>{brand.name}</span></a>
+ <header className="top"><div className="bar"><a href="#home" className="logo mk-brand-home" onClick={e=>{e.preventDefault();go('home')}} aria-label={brand.name+' – hjem'}><KitchenBrand dark={dark}/></a>
  {menu()}<div className="row"><B icon="sparkles" title="Køkkenchefen" c="bare" to="assistant"/>{theme}<B icon="settings" title="Indstillinger" c="bare" to="settings"/>{!['home','welcome','cookbook'].includes(page)&&<B icon="plus" title="Tilføj" c="accent" to="add"/>}</div></div></header>
  <main id="main" className="wrap" tabIndex={-1}>
  {error&&<div className="callout warn between" role="alert">{error}<B on={()=>download(d)}>Eksportér til fil</B><B on={()=>put({})}>Prøv igen</B></div>}

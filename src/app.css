@@ -13,28 +13,19 @@ progress{accent-color:var(--green);width:100%;height:12px}.cookText{font-size:cl
 .recipeCard a:focus-visible{outline-offset:-4px}.recipeCard:focus-within{box-shadow:0 0 0 3px var(--focus)}.fav:focus-visible{box-shadow:0 0 0 4px white}
 .card .line:last-child{border-bottom:0}.card>div>.line{border-bottom:1px solid var(--line)}
 .libraryGrid>div>.recipeCard{height:auto}.recipehero .meta:empty{display:none}.grow .step{gap:12px}#toast{pointer-events:none}#toast button{pointer-events:auto}
-@media(min-width:841px) and (max-width:1100px){.bar .nav svg{display:none}.bar .themeControl{display:none}}
-@media(max-width:840px){.bar .themeControl{display:none}.recipehero>.noPic{height:225px}}
-@media(max-width:680px){.logo{width:clamp(160px,48vw,198px)}.mobile .navlink{white-space:normal;overflow-wrap:anywhere;font-size:clamp(10px,0.69rem,15px)}.search{flex-basis:100%}.recipeCard>a>div.noPic{aspect-ratio:1.12}.row.alignTop>.grow{flex-basis:100%}.stock{gap:8px}.stock>.tileIcon{display:none}.thumb{width:50px;height:50px}.stack{gap:14px}.kitchen .btn{font-size:1rem}.row.tight{gap:5px}.actions{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:365px){.logo{width:44px}.logo img{height:34px}.recipeCard>a>div.noPic{aspect-ratio:1.8}.bar .row{gap:6px}}
+@media(min-width:841px) and (max-width:1100px){.bar .nav svg{display:none}}
+@media(max-width:840px){.recipehero>.noPic{height:225px}}
+@media(max-width:680px){.mobile .navlink{white-space:normal;overflow-wrap:anywhere;font-size:clamp(10px,0.69rem,15px)}.search{flex-basis:100%}.recipeCard>a>div.noPic{aspect-ratio:1.12}.row.alignTop>.grow{flex-basis:100%}.stock{gap:8px}.stock>.tileIcon{display:none}.thumb{width:50px;height:50px}.stack{gap:14px}.kitchen .btn{font-size:1rem}.row.tight{gap:5px}.actions{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:365px){.recipeCard>a>div.noPic{aspect-ratio:1.8}.bar .row{gap:6px}}
 @media print{header,nav,footer,.btn,.iconbtn,.textlink,#toast{display:none!important}.wrap{width:100%}.card{break-inside:avoid}.recipehero img{max-height:200px}body{background:white;color:black}}
 /* Keep compact legacy buttons and their associated checkbox labels touchable. */
 .crumb, .undo, .line>button, label:has(>input:is([type=checkbox],[type=radio])){min-height:var(--touch)}
 button:not(.skip), .textlink{min-width:min(100%,var(--touch))}
 button:focus-visible, a:focus-visible, summary:focus-visible{scroll-margin-block:96px}
 
-
-.bar .logo{display:flex;align-items:center;gap:10px;width:auto;min-height:44px;color:var(--green);font:650 1.65rem/1.1 var(--heading);letter-spacing:-.04em}
-.bar .logo img{flex:none;width:38px;height:38px;aspect-ratio:auto}
-@media(max-width:1050px){.bar .logo{font-size:1.45rem}}
-@media(max-width:680px){.bar .logo{font-size:1.32rem;gap:7px}.bar .logo img{width:32px;height:32px}}
-@media(max-width:365px){.bar .logo span{display:none}.bar .logo{width:44px;justify-content:center}}
-
-/* The masthead must leave room for the three touch actions under text zoom. */
-.bar .logo{font-size:min(1.65rem,26px)}
+/* Keep all four actions touchable next to the original C artwork. */
 .bar .navlink{font-size:min(.9375rem,16px)}
+.bar .row{flex:none}
 @media(max-width:1150px){.bar .navlink{font-size:min(.875rem,14px)}}
-@media(max-width:1050px){.bar .logo{font-size:min(1.45rem,23px)}}
-@media(max-width:680px){.bar .logo{font-size:min(1.32rem,22px)}}
-
+@media(min-width:366px) and (max-width:390px){.top .bar a.logo.mk-brand-home{width:140px}}
 .cloudBanner{max-width:var(--content);margin:12px auto}

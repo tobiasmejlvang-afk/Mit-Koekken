@@ -1,0 +1,339 @@
+[
+  {
+    "title": "Stærk tomatpasta med chili og basilikum",
+    "url": "https://madensverden.dk/pasta-all-arrabbiata/",
+    "minutes": 25,
+    "tags": [
+      "pasta",
+      "tomater",
+      "hvidløg",
+      "parmesan",
+      "chili",
+      "basilikum",
+      "arrabbiata",
+      "krydret"
+    ]
+  },
+  {
+    "title": "Krydret pasta med kylling og chorizo",
+    "url": "https://madensverden.dk/pasta-med-chorizo/",
+    "minutes": 40,
+    "tags": [
+      "pasta",
+      "kylling",
+      "chorizo",
+      "chili",
+      "tomater",
+      "peberfrugt",
+      "mozzarella",
+      "stærk"
+    ]
+  },
+  {
+    "title": "Spaghetti med chili og agurk",
+    "url": "https://www.arla.dk/opskrifter/spaghetti-med-agurk-chili-lovstikke-og-hvidlog/",
+    "minutes": 30,
+    "tags": [
+      "pasta",
+      "spaghetti",
+      "chili",
+      "agurk",
+      "hvidløg",
+      "forårsløg",
+      "salatost",
+      "krydret"
+    ]
+  },
+  {
+    "title": "Carbonara med pecorino og guanciale",
+    "url": "https://madensverden.dk/spaghetti-carbonara-originale-opskrift/",
+    "minutes": 20,
+    "tags": [
+      "pasta",
+      "spaghetti",
+      "æg",
+      "pecorino",
+      "guanciale",
+      "peber"
+    ]
+  },
+  {
+    "title": "Pastafad med tomat og bacon",
+    "url": "https://madensverden.dk/pastafad/",
+    "minutes": 55,
+    "tags": [
+      "pasta",
+      "bacon",
+      "tomater",
+      "basilikum",
+      "fløde",
+      "peberfrugt",
+      "hvidløg"
+    ]
+  },
+  {
+    "title": "Kylling i karry med ris og æble",
+    "url": "https://www.arla.dk/opskrifter/kylling-i-karry/",
+    "minutes": null,
+    "tags": [
+      "kylling",
+      "karry",
+      "æbler",
+      "ris",
+      "løg",
+      "grøntsager",
+      "mælk"
+    ]
+  },
+  {
+    "title": "Chiligryde med kylling og bønner",
+    "url": "https://madensverden.dk/chili-con-kylling/",
+    "minutes": 60,
+    "tags": [
+      "kylling",
+      "kidneybønner",
+      "chili",
+      "tomater",
+      "ris",
+      "chokolade",
+      "krydret"
+    ]
+  },
+  {
+    "title": "Frikadeller med havregryn",
+    "url": "https://www.arla.dk/opskrifter/frikadeller/",
+    "minutes": null,
+    "tags": [
+      "gris",
+      "kalv",
+      "æg",
+      "løg",
+      "mælk",
+      "havregryn",
+      "fars"
+    ]
+  },
+  {
+    "title": "Boller i karry med æbler",
+    "url": "https://www.arla.dk/opskrifter/boller-i-karry/",
+    "minutes": null,
+    "tags": [
+      "kødboller",
+      "karry",
+      "æbler",
+      "gris",
+      "kalv",
+      "æg",
+      "ris"
+    ]
+  },
+  {
+    "title": "Lasagne med oksekød og ostesauce",
+    "url": "https://www.arla.dk/opskrifter/lasagne/",
+    "minutes": null,
+    "tags": [
+      "lasagne",
+      "oksekød",
+      "løg",
+      "tomatpuré",
+      "oregano",
+      "ost",
+      "pasta"
+    ]
+  },
+  {
+    "title": "Lasagne med spidskål og oksekød",
+    "url": "https://madensverden.dk/lasagne-spidskaal/",
+    "minutes": 60,
+    "tags": [
+      "spidskål",
+      "oksekød",
+      "tomater",
+      "gulerødder",
+      "hvidløg",
+      "basilikum",
+      "rødløg"
+    ]
+  },
+  {
+    "title": "Grøntsagslasagne med spinat og gulerødder",
+    "url": "https://madensverden.dk/gulerodslasagne/",
+    "minutes": 60,
+    "tags": [
+      "vegetar",
+      "lasagne",
+      "spinat",
+      "gulerødder",
+      "muskatnød",
+      "mælk",
+      "citron"
+    ]
+  },
+  {
+    "title": "Grøn linsedhal med spinat",
+    "url": "https://www.arla.dk/opskrifter/gron-dahl/",
+    "minutes": null,
+    "tags": [
+      "vegetar",
+      "linser",
+      "spinat",
+      "kokosmælk",
+      "ingefær",
+      "chili",
+      "tomater",
+      "dahl"
+    ]
+  },
+  {
+    "title": "Chili sin carne med majs og kidneybønner",
+    "url": "https://madensverden.dk/chili-sin-carne/",
+    "minutes": 30,
+    "tags": [
+      "vegetar",
+      "chili",
+      "kidneybønner",
+      "majs",
+      "tomater",
+      "gulerødder",
+      "krydret",
+      "peberfrugt"
+    ]
+  },
+  {
+    "title": "Gulerodssuppe med flødeost",
+    "url": "https://www.arla.dk/opskrifter/gulerodssuppe/",
+    "minutes": null,
+    "tags": [
+      "suppe",
+      "gulerødder",
+      "løg",
+      "flødeost",
+      "bouillon",
+      "purløg"
+    ]
+  },
+  {
+    "title": "Kartoffel-porresuppe med bacon",
+    "url": "https://madensverden.dk/kartoffel-porre-suppe/",
+    "minutes": 35,
+    "tags": [
+      "suppe",
+      "kartofler",
+      "porrer",
+      "fløde",
+      "bacon",
+      "hvidløg",
+      "smør"
+    ]
+  },
+  {
+    "title": "Laks bagt med paprika",
+    "url": "https://madensverden.dk/ovnbagt-laks/",
+    "minutes": 20,
+    "tags": [
+      "laks",
+      "fisk",
+      "paprika",
+      "olivenolie",
+      "ovn"
+    ]
+  },
+  {
+    "title": "Stegte ris med grøntsagsrester",
+    "url": "https://www.arla.dk/opskrifter/tom-koleskabet-stegte-ris/",
+    "minutes": null,
+    "tags": [
+      "rester",
+      "ris",
+      "æg",
+      "grøntsager",
+      "løg",
+      "wok",
+      "restemad"
+    ]
+  },
+  {
+    "title": "Biksemad med spejlæg og stegrester",
+    "url": "https://madensverden.dk/verdens-bedste-biksemad-med-spejlaeg/",
+    "minutes": 35,
+    "tags": [
+      "rester",
+      "kartofler",
+      "bacon",
+      "løg",
+      "æg",
+      "steg",
+      "restemad"
+    ]
+  },
+  {
+    "title": "Langtidshævet grydebrød",
+    "url": "https://www.arla.dk/opskrifter/verdens-bedste-brod/",
+    "minutes": null,
+    "tags": [
+      "brød",
+      "bagning",
+      "gær",
+      "hvedemel",
+      "salt",
+      "gryde"
+    ]
+  },
+  {
+    "title": "Luftige boller med kardemomme",
+    "url": "https://madensverden.dk/krydderboller/",
+    "minutes": 70,
+    "tags": [
+      "boller",
+      "brød",
+      "bagning",
+      "gær",
+      "hvedemel",
+      "mælk",
+      "æg",
+      "kardemomme"
+    ]
+  },
+  {
+    "title": "Pandekager med citron og kardemomme",
+    "url": "https://www.arla.dk/opskrifter/pandekager/",
+    "minutes": null,
+    "tags": [
+      "dessert",
+      "pandekager",
+      "hvedemel",
+      "mælk",
+      "æg",
+      "vanilje",
+      "citron",
+      "kardemomme"
+    ]
+  },
+  {
+    "title": "Æblekage med makroner og flødeskum",
+    "url": "https://madensverden.dk/gammeldags-aeblekage/",
+    "minutes": 40,
+    "tags": [
+      "dessert",
+      "æbler",
+      "makroner",
+      "fløde",
+      "vanilje",
+      "sukker"
+    ]
+  },
+  {
+    "title": "Havregrynskugler med kakao og kokos",
+    "url": "https://madensverden.dk/verdens-bedste-havregrynskugler/",
+    "minutes": 15,
+    "tags": [
+      "dessert",
+      "havregryn",
+      "kaffe",
+      "kakao",
+      "smør",
+      "kokosmel",
+      "vanilje"
+    ]
+  }
+]

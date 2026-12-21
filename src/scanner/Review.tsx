@@ -82,7 +82,7 @@ export function Review({item,change,edit,go,recipes}:ReviewProps){
           <button className="btn bare" onClick={()=>go(item.via)}>{item.pages.length?'Tilbage til sider':'Tilbage til kilde'}</button>
         </div>
       </section>
-      {sameTitle.length>0&&<section className="callout stack"><h3>Samme titel i kogebogen</h3><p>Behold begge ved at redigere en ny kopi, eller åbn den eksisterende opskrift.</p>
+      {sameTitle.length>0&&<section className="callout stack"><h3><Icon name="duplicate-review"/> Samme titel i kogebogen</h3><p>Behold begge ved at redigere en ny kopi, eller åbn den eksisterende opskrift.</p>
         {sameTitle.map(r=><button key={r.id} className="btn outline" onClick={()=>go('recipe',r.id)}>{r.title}{r.archived?' · Arkiv':''}</button>)}</section>}
       <section className="card stack">
         <h2>Udkast</h2>
@@ -225,7 +225,8 @@ export function Confirm({value,change,saveStock,go,stock}:ConfirmProps){
           <input style={{flex:1}} aria-label={'Råvare '+(i+1)} value={v.name} maxLength={120} placeholder="Råvare" onChange={e=>modify(v.id,{name:e.target.value,target:''})}/>
         </div>
         {!!v.hits?.length&&<div className="row"><span className="pill">Billedforslag</span><small>{v.hits[0].name} · foto {[...new Set(v.hits.map(h=>h.page+1))].join(', ')}</small></div>}
-        {!!v.raw.length&&<small>{value.model?'Billedforslag':('Foto '+[...new Set(v.sources)].join(', '))} · {v.raw.join(' / ')}</small>}
+        {!!v.raw.length&&<small>{value.model?'Fra din pc · ':''}Foto {[...new Set(v.sources)].join(', ')} · {v.raw.join(' / ')}</small>}
+        {v.name.trim()&&(!v.checked&&existing(v.name).length>0||items.some(x=>x.id!==v.id&&normalized(v.name)===normalized(x.name)))&&<small className="callout warn"><Icon name="duplicate-review"/> Mulig dublet · tjek lager og de øvrige forslag.</small>}
         {v.sources.length>1&&<p className="callout">{v.sources.length} fund er samlet som én vare. Angiv den samlede rest, eller tilføj en ekstra vare.</p>}
         {v.checked&&<>
           <div className="row">
@@ -257,7 +258,7 @@ export function Confirm({value,change,saveStock,go,stock}:ConfirmProps){
       <button className="btn outline scanJump" onClick={()=>list.current?.focus()}><Icon name="chevron-up"/>Tilbage til udvalget</button>
       <small>Vælg en ny vinkel for at tjekke mængder. Billederne bruges kun til gennemgangen.</small>
       {texts.length>0&&<details className="scanCrop"><summary>{value.model?'Forslag fra billedmodellen':'Aflæst tekst på etiketter'}</summary>
-        {texts.map((text,i)=><div key={i}><strong>{!value.model?'Foto '+(i+1):'Forslag'}</strong><p style={{whiteSpace:'pre-wrap'}}>{text||'Ingen læsbar tekst'}</p></div>)}
+        {texts.map((text,i)=><div key={i}><strong>{'Foto '+(i+1)}</strong><p style={{whiteSpace:'pre-wrap'}}>{text||'Ingen læsbar tekst'}</p></div>)}
       </details>}
       <button className="btn outline" onClick={()=>go('fridgeScan')}><Icon name="camera"/>Tag nyt billede</button>
     </div>
