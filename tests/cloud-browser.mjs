@@ -18,7 +18,7 @@ const src='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAA
 const photo={id:'foto',original:src,src,thumb:src}
 const recipe={...blank('Prøveret med citron'),id:'test',notes:'Original smagsnote',photos:[photo],steps:[{text:'Smag til',photos:[photo]}],servings:2,minutes:20}
 const seed={...initial(),recipes:[recipe],manual:[{id:'frugt',name:'Æbler',checked:true}],updated:Date.now()}
-const secrets=[src.slice(-40),code,recipe.title,recipe.notes,'recipes','Æbler','Citronskal','Flagesalt','Timian','Persille','Chili']
+const secrets=[src.slice(-40),code,recipe.title,recipe.notes,'recipes','Æbler','Citronskal','Flagesalt','Timian','Persille','Chili','Ny lokal note']
 const appDir=fileURLToPath(new URL('../',import.meta.url))
 const base='/test-koekken/'
 const vite=await createServer({
@@ -28,7 +28,7 @@ const vite=await createServer({
 })
 let browser,origin
 const pending=new Map(), faults=[], calls={head:0,part:0,put:0,commit:0}
-let revision=0, parts=[]
+let revision=0, parts=[], holdHead
 const head=()=>({revision,parts:parts.length})
 const offline=new Set()
 
@@ -59,7 +59,13 @@ async function intercept(route,device) {
     const action=url.pathname.split('/').at(-1)
     assert.ok(Object.hasOwn(calls,action),'Unsupported endpoint')
     calls[action]++
-    if(action==='head'&&method==='GET')return reply(200,head())
+    if(action==='head'&&method==='GET'){
+      if(holdHead?.device===device){
+        holdHead.started=true
+        await holdHead.promise
+      }
+      return reply(200,head())
+    }
     if(action==='part'&&method==='GET') {
       const part=Number(url.searchParams.get('index'))
       if(Number(url.searchParams.get('revision'))!==revision)return reply(409,head())
@@ -172,7 +178,34 @@ async function conflict(a,b,fromA,fromB,preferCloud) {
   assert.equal(await note(b),fromB,'Cloud replaced an unsaved change')
   assert.equal(await note(a),fromA)
   const original=revision
-  await (preferCloud?chooseCloud:chooseLocal).click()
+  const choice=preferCloud?chooseCloud:chooseLocal
+  // Save another edit while the action is waiting for its revision check.
+  // The earlier choice must not apply to a copy the user has not reviewed.
+  const {put,commit}=calls
+  holdHead={device:b.name,...Promise.withResolvers()}
+  try{
+    await choice.click()
+    await until('Revision check in flight',()=>holdHead.started)
+    fromB='Ny lokal note · '+fromB
+    await edit(b,fromB)
+  }finally{
+    holdHead.resolve()
+    holdHead=undefined
+  }
+  const status=text=>b.page.locator('p[role="status"]').filter({hasText:text}).waitFor()
+  await status('Din lokale kopi er ændret. Sammenlign igen, før du vælger.')
+  assert.equal(await note(b),fromB,'A stale choice discarded a newer edit')
+  assert.equal(await note(a),fromA)
+  const reads=calls.head
+  await click(b.page,'Opdatér sammenligning')
+  await status('Sammenligningen er opdateret.')
+  assert.ok(calls.head>reads,'Refresh must check the current server revision')
+  assert.equal(await note(b),fromB)
+  assert.equal(revision,original,'A stale choice or a refresh overwrote the server')
+  assert.deepEqual({put:calls.put,commit:calls.commit},{put,commit},'A stale choice or a refresh uploaded a copy')
+  assert.ok(await chooseCloud.isVisible()&&await chooseLocal.isVisible(),'Both copies must stay available for review')
+  console.log('PASS edit during '+(preferCloud?'download':'upload')+' decision leaves both copies intact')
+  await choice.click()
   if(preferCloud){
     await until('Download after conflict',async()=>await note(b)===fromA)
   }else{

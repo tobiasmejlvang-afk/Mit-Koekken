@@ -3,7 +3,7 @@ import {api,pages} from './api'
 import { useEffect, useRef, useState } from 'react'
 import { asset, B, Box, Head, Modal, stamp, useKitchen } from './ui'
 import { download, validate } from './store'
-import type { Data, Recipe } from './types'
+import type { Data, Photo, Recipe } from './types'
 
 type Status={sync:boolean,ai:boolean,provider:string}
 type Remote={revision:number,data:Data|null}
@@ -17,6 +17,30 @@ function parseRemote(value:Remote):Remote {
   catch {throw Error('Serverens kopi er ugyldig. Hverken lokale eller delte data er ændret.')}
 }
 
+function PhotoDiff({photo,peer,kind,label,side}:{photo:Photo|string,peer?:Photo|string,kind:'step'|'cover'|'source',label:string,side:string}){
+  const [showFull,toggle]=useState(false)
+  const original=typeof photo==='string'?photo:photo.original
+  const thumb=typeof photo==='string'?photo:photo.thumb
+  const changes=[]
+  if(!peer)changes.push('Kun i denne kopi')
+  else if(typeof photo==='string'||typeof peer==='string'){
+    if(photo!==peer)changes.push('Kildebilledet er forskelligt')
+  }else{
+    if(photo.original!==peer.original)changes.push('Anden original')
+    if(photo.src!==peer.src)changes.push('Anden visning')
+    if(photo.thumb!==peer.thumb)changes.push('Anden miniature')
+    if(!changes.length&&photo.id!==peer.id)changes.push('Andet billed-id')
+  }
+  return <figure className="sync-photo">
+    <img data-sync-photo={kind} className="thumb" src={asset(thumb)} loading="lazy" alt={label+' · '+side}/>
+    <figcaption>{label}{changes.length>0&&<strong>{changes.join(' · ')}</strong>}</figcaption>
+    <details onToggle={e=>toggle(e.currentTarget.open)}>
+      <summary>Vis original</summary>
+      {showFull&&<img src={asset(original)} alt={label+' · original · '+side}/>}
+    </details>
+  </figure>
+}
+
 function DiffRecipes({local,remote}:{local:Recipe[],remote:Recipe[]}) {
   const localMap=new Map(local.map(r=>[r.id,r]))
   const remoteMap=new Map(remote.map(r=>[r.id,r]))
@@ -26,18 +50,28 @@ function DiffRecipes({local,remote}:{local:Recipe[],remote:Recipe[]}) {
     if(same(a,b))return null
     return <article className="sync-difference" key={id}>
       <strong>{a?.title||b?.title||'Uden titel'}</strong>
-      {!a||!b ? <p>{a?'Findes kun på enheden.':'Findes kun på serveren.'}</p> :
-      <div className="half">{[a,b].map((r,i)=><div key={i}>
-        <small>{i?'Server':'Enhed'} · {stamp(r.updated)}</small>
-        {a.title!==b.title&&<p>{r.title}</p>}
-        <p>{r.notes||'Ingen note'}</p>
-        <small>{r.ingredients.length} ingredienser · {r.steps.length} trin · {r.photos.length} billeder</small>
-        <details><summary>Vis indhold</summary>
-          {r.ingredients.map((ing,j)=><p key={j}>{[ing.amount,ing.unit,ing.name,ing.note].join(' ')}</p>)}
-          {r.steps.map((s,j)=><p key={j}>{j+1}. {s.text}</p>)}
-          {r.photos.map(photo=><img key={photo.id} className="thumb" src={asset(photo.thumb)} alt={r.title}/>)}
-        </details>
-      </div>)}</div>}
+      {(!a||!b)&&<p>{a?'Findes kun på enheden.':'Findes kun på serveren.'}</p>}
+      {a&&b&&(!same(a.photos,b.photos)||!same(a.sourceImages,b.sourceImages)||!same(a.steps.map(s=>s.photos),b.steps.map(s=>s.photos)))&&<p>Billederne er forskellige. Fold indholdet ud for at sammenligne.</p>}
+      <div className={a&&b?'half':''}>{[a,b].map((r,i)=>{
+        if(!r)return null
+        const peer=i?a:b,side=i?'Server':'Enhed'
+        const total=r.photos.length+(r.sourceImages?.length||0)+r.steps.reduce((n,s)=>n+s.photos.length,0)
+        return <div key={i}>
+          <small>{side} · {stamp(r.updated)}</small>
+          {peer&&peer.title!==r.title&&<p>{r.title}</p>}
+          <p>{r.notes||'Ingen note'}</p>
+          <small>{r.ingredients.length} ingredienser · {r.steps.length} trin · {total} {total===1?'billede':'billeder'}</small>
+          <details><summary>Vis indhold</summary>
+            {r.photos.map((p,j)=><PhotoDiff key={j} photo={p} peer={peer?.photos[j]} kind="cover" label={'Opskriftsbillede '+(j+1)} side={side}/>)}
+            {r.ingredients.map((ing,j)=><p key={j}>{[ing.amount,ing.unit,ing.name,ing.note].join(' ')}</p>)}
+            {r.steps.map((s,j)=><div key={j}>
+              <p>{j+1}. {s.text}</p>
+              {s.photos.map((p,k)=><PhotoDiff key={k} photo={p} peer={peer?.steps[j]?.photos[k]} kind="step" label={'Trin '+(j+1)+' · billede '+(k+1)} side={side}/>)}
+            </div>)}
+            {r.sourceImages?.map((p,j)=><PhotoDiff key={j} photo={p} peer={peer?.sourceImages?.[j]} kind="source" label={'Kildebillede '+(j+1)} side={side}/>)}
+          </details>
+        </div>
+      })}</div>
     </article>
   })}</>
 }
@@ -59,6 +93,7 @@ function Differences({other}:{other:Data}) {
     </div>)}</div>
     {!!changed.length&&<p>Forskelle i {changed.join(', ').toLocaleLowerCase('da-DK')}.</p>}
     {!same(d.recipes,other.recipes)&&<><strong>Opskrifter med forskelle</strong><DiffRecipes local={d.recipes} remote={other.recipes}/></>}
+    {!same(d.cook?.recipe,other.cook?.recipe)&&<><strong>Aktiv madlavning</strong><DiffRecipes local={d.cook?[d.cook.recipe]:[]} remote={other.cook?[other.cook.recipe]:[]}/></>}
     {!same(d.drafts,other.drafts)&&<><strong>Kladder med forskelle</strong><DiffRecipes local={d.drafts} remote={other.drafts}/></>}
   </>
 }

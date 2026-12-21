@@ -51,7 +51,16 @@ function App({start}:{start:Data}){
  onStored?.(next)
  if(key===seq.current){setSaving(false);fail('');if(message)toast(message)}
  return true
- }catch(e){if(key===seq.current){if(reason){latest.current=old;set(old)}setSaving(false);fail((e as Error).message)}return false}
+ }catch(e){
+   if(key===seq.current){
+     if(reason){latest.current=old;set(old)}
+     setSaving(false)
+     // Cloud reports a failed transactional replacement itself. The saved
+     // snapshot was restored, so there is no local edit to retry with put({}).
+     if(!reason||!onStored)fail((e as Error).message)
+   }
+   return false
+ }
  }
  function undo(){if(undoData){put({cook:undefined,...undoData});setUndo(undefined);toast('Ændringen er fortrudt')}}
  function edit(r:Recipe){const drafts=latest.current.drafts;if(!drafts.some(x=>x.id===r.id))put({drafts:[r,...drafts]});go('editor',r.id)}
