@@ -1,7 +1,7 @@
-import type {Preferences,Recipe} from '../types.ts'
+import type {Preferences,Recipe,Stock} from '../types.ts'
 import {blank} from '../types.ts'
-import {dishTerms} from './dishSearch.ts'
-import {lower,round,upperFirst} from './units.ts'
+import {dishTerms,pantryCheck} from './dishSearch.ts'
+import {foodKey,lower,round,upperFirst} from './units.ts'
 import {parseIngredient} from './parse.ts'
 import {suggestTags} from './search.ts'
 
@@ -67,8 +67,8 @@ const meats:Main[]=['bacon','pølser','kylling','oksekød','svinekød','skinke']
 const dairy:Food[]=['fløde','ost','parmesan','mozzarella','feta','mælk','smør']
 const fish:Main[]=['laks','rejer','tun']
 const groups:Record<string,Food[]>={
- pasta:pastas,kød:meats,gris:['pølser','bacon','svinekød','skinke'],svinekød:['pølser','bacon','svinekød','skinke'],
- mejeri:dairy,mælk:dairy,ost:['ost','parmesan','mozzarella','feta'],fisk:fish,skaldyr:['rejer'],
+ pasta:pastas,kød:meats,svin:['pølser','bacon','svinekød','skinke'],gris:['pølser','bacon','svinekød','skinke'],svinekød:['pølser','bacon','svinekød','skinke'],
+ mejeri:dairy,laktose:dairy,mælk:dairy,ost:['ost','parmesan','mozzarella','feta'],fisk:fish,skaldyr:['rejer'],
  gluten:[...pastas,'bulgur','couscous','nudler','soja'],stærk:['chili'],grøntsager:Object.keys(veg) as Veg[]
 }
 const none=(id:string)=>Object.hasOwn(groups,id)?groups[id]:names.has(id)?[names.get(id)!]:[]
@@ -95,7 +95,7 @@ function prepare(text:string,plan:Plan):DishIdea {
  const vegetables=foods.filter(isVeg)
  const onePot=style.key==='tomat'&&base==='pasta'&&foods.includes('vand')
  const subject=base??'panderet'
- const labels=proteins.length?proteins:vegetables.filter(f=>!style.add.includes(f)).slice(0,2)
+ const labels=proteins.length?(base?proteins:[...proteins,...vegetables.slice(0,1)]):vegetables.filter(f=>!style.add.includes(f)).slice(0,2)
  const topping=style.title.replace(/^med /,'')
  const duo=base==='pasta'&&proteins.length===2&&has('pølser')&&has('bacon')
  const specials:Record<string,string>={
@@ -107,7 +107,7 @@ function prepare(text:string,plan:Plan):DishIdea {
  }
  const title=duo?specials[style.key]:upperFirst((style.key==='ovn'&&base==='pasta'?'pastafad':subject)+
   (labels.length?' med '+list(labels):'')+
-  (style.title.startsWith('med ')?(labels.length?' · ':' med ')+topping:' '+style.title))
+  (!base&&style.key==='enkel'?'':style.title.startsWith('med ')?(labels.length?' · ':' med ')+topping:' '+style.title))
  const r=blank(title)
  r.source='Lokalt opskriftsforslag · Køkkenchefen'
  r.sourceText=text
@@ -176,18 +176,21 @@ function prepare(text:string,plan:Plan):DishIdea {
  return {recipe:r,description:onePot?'Lad pastaen suge tomatsaucen til sig direkte på panden. Top med frisk basilikum.':style.description,style:style.key}
 }
 // Build a small pool once per query. Paging never regenerates the same dish with a new id.
-export function dishIdeas(text:string,prefs:Preferences={},terms=dishTerms(text)){
+export function dishIdeas(text:string,prefs:Preferences={},terms=dishTerms(text),stock:Stock[]=[]){
  const blocked=new Set<Food>(),unknown:string[]=[],groupsWanted:Food[][]=[]
  const ideas:DishIdea[]=[]
  let people=2,limit=Infinity,max=Infinity,oven=false,mild=false,noOven=false,onePot=false
  const stop=(message:string)=>({ideas,unknown,message})
  const avoid=(items:Food[])=>items.forEach(f=>blocked.add(f))
- const level=(key:string)=>Object.entries(prefs).find(([name])=>lower(name)===key)?.[1]??3
+ const profile=new Map(Object.entries(prefs).map(([name,value])=>[lower(name),value]))
+ const level=(key:string)=>profile.get(key)??3
  const strength=level('styrke'),garlic=level('hvidløg'),acid=level('syre')
- const only=/(?:^|\s)(?:kun|udelukkende)\s+(?!\d+\s*(?:min|ingredienser|råvarer))/i.test(text)
+ const pantry=terms.includes('Kun fra lager')
+ const only=!pantry&&/(?:^|\s)(?:kun|udelukkende)\s+(?!\d+\s*(?:min|ingredienser|råvarer))/i.test(text)
  const warnings:string[]=[]
  const termList=terms.map(lower)
  for(const t of termList){
+  if(t==='kun fra lager')continue
   if(/^til \d+ person/.test(t)){people=Number(t.split(' ')[1]);continue}
   if(/^(højst|under) \d+ min/.test(t)){limit=Math.min(limit,Number(t.split(' ')[1])-(t.startsWith('under')?1:0));continue}
   if(/^højst \d+ ingredienser/.test(t)){max=Number(t.split(' ')[1]);continue}
@@ -212,13 +215,45 @@ export function dishIdeas(text:string,prefs:Preferences={},terms=dishTerms(text)
   if(options.length)groupsWanted.push(options)
   else unknown.push(t)
  }
+ if(pantry&&unknown.length)return stop('Prøv en bestemt råvare fra dit lager, fx pasta eller gulerødder.')
+ if(unknown.includes('airfryer'))return stop('Jeg kan kun finde opskrifter til airfryer i din egen kogebog.')
  if(unknown.some(t=>/fri|allerg|intoleran|favorit|^egne$|^eksempler$/.test(t)))return stop('Jeg kan kun søge i kogebogen med det ønske. Tjek selv varedeklarationer og ingredienser.')
- if(!groupsWanted.length&&!oven&&!onePot&&!termList.some(t=>/^(?:aftensmad|middag|hurtig|nem|vegetar|vegan)/.test(t)))return stop('Skriv en råvare eller en type ret, fx »kylling og ris«.')
+ if(!pantry&&!groupsWanted.length&&!oven&&!onePot&&!termList.some(t=>/^(?:aftensmad|middag|hurtig|nem|vegetar|vegan)/.test(t)))return stop('Skriv en råvare eller en type ret, fx »kylling og ris«.')
  let choices:Food[][]=[[]]
  for(const group of groupsWanted){
   const valid=group.filter(f=>!blocked.has(f))
   if(!valid.length)return stop('Et af dine ønsker er også fravalgt. Ret søgningen for at få nye forslag.')
   choices=choices.flatMap(items=>valid.map(f=>[...new Set([...items,f])])).slice(0,6)
+ }
+ const check=pantry?pantryCheck(stock):undefined
+ const priority=new Set<Food>()
+ const available=new Set<Food>()
+ if(pantry){
+  // A name only nominates a candidate. The same allocation as the shopping
+  // list below still has to verify exact food, unit, quantity and servings.
+  for(const s of stock){
+   if(!s.confirmed||!s.amount||s.amount<=0||!s.unit.trim())continue
+   const f=names.get(lower(s.name))??names.get(foodKey(s.name))
+   if(f&&!blocked.has(f)){available.add(f);if(s.first)priority.add(f)}
+  }
+  const shelf=[...available].sort((a,b)=>Number(priority.has(b))-Number(priority.has(a)))
+  const starch=shelf.filter(isBase)
+  const filling=shelf.filter(f=>isMain(f)||isVeg(f))
+  const pairs:Food[][]=[]
+  for(const items of choices){
+   if(items.length)pairs.push(items)
+   if(items.length){
+    if(!items.some(isBase))for(const base of starch)pairs.push([base,...items])
+    for(const food of filling)if(!items.includes(food))pairs.push([...items,food])
+   }else{
+    for(const base of starch){
+     pairs.push([base])
+     for(const food of filling)pairs.push([base,food])
+    }
+    for(const protein of filling.filter(isMain))for(const v of filling.filter(isVeg))pairs.push([protein,v])
+   }
+  }
+  choices=pairs.slice(0,120)
  }
  const plans:{plan:Plan,score:number}[]=[]
  const unique=new Set<string>()
@@ -231,18 +266,22 @@ export function dishIdeas(text:string,prefs:Preferences={},terms=dishTerms(text)
   for(const style of methods){
    if((oven&&style.key!=='ovn')||(noOven&&style.key==='ovn'))continue
    const prefer:Record<string,Base>={karry:'ris',ild:'nudler',ovn:'kartofler',ristet:'ris',urte:'bulgur',citron:'quinoa'}
-   const base=explicit??(only?undefined:([prefer[style.key]??'pasta','pasta','ris','kartofler','quinoa'] as Base[]).find(f=>!blocked.has(f)))
+   const base=explicit??(only||pantry?undefined:([prefer[style.key]??'pasta','pasta','ris','kartofler','quinoa'] as Base[]).find(f=>!blocked.has(f)))
    const required:Food[]=[...(base?[base]:[]),...items.filter(f=>!isBase(f))]
    const minimum=base==='kartofler'?25:proteins.some(f=>['kylling','oksekød','svinekød','laks'].includes(f))||proteins.length>1?20:15
    if(mild&&style.key==='creme')continue
-   if(style.add.some(f=>blocked.has(f)||only&&!required.includes(f)))continue
+   if(style.add.some(f=>blocked.has(f)||only&&!required.includes(f)||pantry&&!available.has(f)))continue
    if(style.key==='enkel'&&required.length<2)continue
+   if(pantry&&!explicit&&(!proteins.length||!items.some(isVeg)))continue
    const minutes=Math.max(minimum,style.minutes)+(style.key==='ovn'&&minimum>20?5:0)
    if(minutes>limit)continue
    const foods=[...new Set([...required,...style.add])]
    if(foods.length>max)continue
-   const optional=(f:Food)=>{if(!only&&!foods.includes(f)&&foods.length<max&&!blocked.has(f))foods.push(f)}
-   if(style.key==='tomat'&&base==='pasta')optional('vand')
+   const optional=(f:Food)=>{if(!only&&!pantry&&!foods.includes(f)&&foods.length<max&&!blocked.has(f))foods.push(f)}
+   if(style.key==='tomat'&&base==='pasta'){
+    if(pantry&&onePot&&available.has('vand')&&!foods.includes('vand')&&foods.length<max)foods.push('vand')
+    else optional('vand')
+   }
    if(onePot&&(style.key!=='tomat'||base!=='pasta'||!foods.includes('vand')))continue
    if(strength>3&&!mild)optional('chili')
    if(garlic>3)optional('hvidløg')
@@ -254,17 +293,30 @@ export function dishIdeas(text:string,prefs:Preferences={},terms=dishTerms(text)
    if(unique.has(key))continue
    unique.add(key)
    const preferred=style.add.filter(f=>required.includes(f)).length
-   const score=preferred*4+Number(level('konsistens')>3&&style.key==='creme')*3+Number(strength>3&&style.key==='ild')*2+
+   const score=foods.filter(f=>priority.has(f)).length*12+preferred*4+Number(level('konsistens')>3&&style.key==='creme')*3+Number(strength>3&&style.key==='ild')*2+
     Number(garlic>3&&style.key==='urte')+Number(acid>3&&style.key==='citron')-Number(style.key==='enkel')*5
    plans.push({plan:{foods,style,minutes,people,strength,garlic,acid},score})
   }
  }
+ // Take one option from each branch before cycling through the next styles.
+ const alternatives=groupsWanted.find(group=>group.length>1)
+ const offered=new Set<Food>()
+ if(alternatives){
+  for(const item of plans.slice().sort((a,b)=>b.score-a.score)){
+   const food=alternatives.find(f=>item.plan.foods.includes(f))
+   if(food&&!offered.has(food)){
+    offered.add(food)
+    item.score+=100
+   }
+  }
+ }
  for(const {plan} of plans.sort((a,b)=>b.score-a.score)){
   const candidate=prepare(text,plan),r=candidate.recipe
+  if(check&&!check(r))continue
   if(warnings.some(w=>lower([r.title,...r.ingredients.map(i=>i.name),...r.steps.map(s=>s.text)].join(' ')).includes(w)))continue
   if(ideas.some(x=>x.recipe.title===r.title))continue
   ideas.push(candidate)
   if(ideas.length===9)break
  }
- return {ideas,unknown,message:ideas.length?'':'Jeg kan ikke lave et nyt forslag, der opfylder alle krav. Prøv at ændre råvarerne eller tidsgrænsen.'}
+ return {ideas,unknown,message:ideas.length?'':pantry?'Ingen retter er fuldt dækket af dit bekræftede lager. Tjek mængderne, eller søg igen med færre krav.':'Jeg kan ikke lave et nyt forslag, der opfylder alle krav. Prøv at ændre råvarerne eller tidsgrænsen.'}
 }

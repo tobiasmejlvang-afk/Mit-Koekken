@@ -1,0 +1,27 @@
+.scanActions{display:grid;gap:8px}
+.scanActions button{flex:1;justify-content:center}
+.scanRoot .scanDigest{display:flex;align-items:center;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;margin-bottom:16px}
+.scanDigest>div:first-child{flex:1 1 270px;display:grid;gap:4px}
+.scanDigest small{font-weight:700;color:var(--green)}
+.scanRoot .scanCompare{align-items:start;gap:16px;margin-top:12px}
+.scanInspectCard .scanWarnings{gap:4px;padding:0;max-height:210px}
+.scanRoot .scanFlag{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;min-height:44px;background:var(--warm);color:var(--warning);text-decoration:none;border:0;border-radius:12px;width:100%;font-weight:650}
+.scanRoot .scanFlag:hover,.scanDraftLine:hover{background:var(--soft);color:var(--green)}
+.scanDraftLine{display:grid;grid-template-columns:26px minmax(0,1fr) 24px;gap:10px;align-items:center;width:100%;min-height:48px;padding:10px 4px;border-bottom:1px solid var(--line);border-radius:8px}
+.scanOrdinal{display:grid;place-items:center;min-height:26px;font-size:.95rem;background:var(--soft);color:var(--green);font-weight:650;border-radius:50%}
+.scanClip{overflow:auto;max-height:28vh;border-radius:12px;background:var(--soft)}
+.scanClip canvas:not([hidden]){display:block;max-height:20vh;object-fit:contain;min-width:100%;width:100%;background:#fff}
+.scanInspect{max-height:26vh;overflow:auto;border-radius:12px}
+.scanInspect img{width:100%;height:auto}
+.scanFractions button.btn{flex:1;min-width:44px;min-height:44px;justify-content:center;padding:6px;font-size:1.2rem}
+.scanRoot .scanBusy{top:5rem;z-index:6}
+@media(min-width:990px){.scanCompare .scanSource{position:sticky;top:6rem;max-height:calc(100dvh - 7rem);overflow:auto}}
+@media(max-width:840px){
+ .scanRoot .scanCompare{grid-template-columns:minmax(0,1fr)}
+ .scanCompare .scanSource{order:2}
+ .scanRoot .scanDigest .row{width:100%}
+ .scanRoot .scanDigest button{justify-content:center}
+ .scanRoot .scanCompare .scanInspectCard{gap:12px}
+ .scanRoot .scanPreview canvas{max-height:35vh}
+ .scanRoot .scanBusy{top:4.4rem}
+}

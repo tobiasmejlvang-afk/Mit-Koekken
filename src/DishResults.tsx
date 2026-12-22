@@ -1,4 +1,4 @@
-import {useMemo} from 'react'
+import {useMemo,useState} from 'react'
 import {B,Icon,Ingredients,Meta,Pic,useKitchen} from './ui'
 import {KitchenArt,type ArtId} from './koekken/KitchenAssets'
 import {dishIndex,dishTerms,savedDishes} from './domain/dishSearch'
@@ -11,6 +11,17 @@ type Choice={saved:Saved}|{local:DishIdea}
 const art:Record<string,ArtId>={tomat:'tomato',creme:'bowl',ristet:'pan',ovn:'pot',citron:'lemon',karry:'pot',urte:'basil',ild:'chilli',enkel:'board'}
 const compact=(list:string[])=>list.map(lower).join(' · ')
 const neutral={}
+
+// A large collection may contain hundreds of partial matches. Mount only
+// ten cards on demand instead of fetching all thumbnails in a closed panel.
+function PartialDishes({hits}:{hits:Saved[]}){
+ const [open,toggle]=useState(false),[count,expand]=useState(10)
+ return <details className="mk-nearby" onToggle={e=>toggle(e.currentTarget.open)}>
+  <summary>Delvise match i kogebogen ({hits.length})</summary>
+  {open&&<><div className="mk-dish-grid">{hits.slice(0,count).map(hit=><SavedDish key={hit.r.id} hit={hit}/>)}</div>
+   {count<hits.length&&<B on={()=>expand(count+10)}>Vis flere delvise match</B>}</>}
+ </details>
+}
 
 function SavedDish({hit}:{hit:Saved}){
  const {go}=useKitchen()
@@ -61,8 +72,8 @@ export function DishResults({query,page,show}:{query:string,page:number,show:(i:
  const index=useMemo(()=>dishIndex(d.recipes),[d.recipes])
  const {terms,groups,generated,partial}=useMemo(()=>{
   const terms=dishTerms(query)
-  const hits=terms.length?savedDishes(index,terms):[]
-  const generated=dishIdeas(query,prefs,terms)
+  const hits=terms.length?savedDishes(index,terms,d.stock):[]
+  const generated=dishIdeas(query,prefs,terms,d.stock)
   const exact=hits.filter(h=>!h.missing.length)
   const partial=hits.filter(h=>h.missing.length)
   const seen=new Set(exact.map(h=>lower(h.r.title)))
@@ -75,7 +86,7 @@ export function DishResults({query,page,show}:{query:string,page:number,show:(i:
   }
   if(!choices.length)for(const saved of partial)choices.push({saved})
   return {terms,groups:batches(choices),generated,partial:exact.length||locals.length?partial:[]}
- },[index,query,prefs])
+ },[index,query,prefs,d.stock])
  const current=Math.min(page,Math.max(0,groups.length-1))
  const row=groups[current]??[]
  const more=current+1<groups.length
@@ -90,12 +101,11 @@ export function DishResults({query,page,show}:{query:string,page:number,show:(i:
    </div>}
   </div>
   {!!terms.length&&<div className="mk-dish-terms">{terms.map(t=><span className={'pill'+(t.startsWith('Uden ')?' warn':'')} key={t}>{t}</span>)}</div>}
+  {terms.includes('Kun fra lager')&&<small>Jeg tæller kun råvarer med bekræftet mængde og passende enhed. {row.length?'Kontrollér det valgte antal personer, når du åbner retten.':''}</small>}
   {!!generated.unknown.length&&generated.ideas.length>0&&<p className="callout warn">De lokale forslag tager ikke højde for {compact(generated.unknown)}. Du kan tilpasse dem i editoren.</p>}
   {!row.length&&<p className="callout">{generated.message||'Prøv at ændre et af dine ønsker.'}</p>}
   {!!row.length&&<div className="mk-dish-grid">{row.map(item=>'saved'in item?<SavedDish key={item.saved.r.id} hit={item.saved}/>:<IdeaCard key={item.local.recipe.id} item={item.local}/>)}</div>}
   {row.some(i=>'local'in i)&&<small>Forslagene laves på enheden. Tjek ingredienser og tider, før du gemmer. »Gennemgå forslag« åbner en kladde.</small>}
-  {partial.length>0&&<details className="mk-nearby"><summary>Delvise match i kogebogen ({partial.length})</summary>
-   <div className="mk-dish-grid">{partial.map(hit=><SavedDish key={hit.r.id} hit={hit}/>)}</div>
-  </details>}
+  {partial.length>0&&<PartialDishes key={query} hits={partial}/>}
  </section>
 }

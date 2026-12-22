@@ -10,6 +10,7 @@ Tilføj en mappe som sidste argument for at gemme skærmbilleder. Miljøvariable
 
 - side1.png og side2.png er syntetiske danske sider med bl.a. tekststrenge for en halvanden deciliter, et decimalkomma og en temperatur erstattet af spørgsmålstegn. De tester faktisk billedlæsning. Tesseract kan læse en trykt brøk som et procenttegn. Scannerens lokale sammenligning af tegnformer kan i det tilfælde foreslå en brøk med obligatorisk synlig kontrolmarkering. Den oprindelige aflæsning og kilden følger med, så tallet kan kontrolleres.
 - lag.pdf er en tosidet PDF. Første side har et søgbart tekstlag. Anden side indeholder kun et billede. Filen tester begge læsemetoder i samme dokument.
+- kogebog.pdf har ti syntetiske sider. Med `node tests/reading-browser.mjs` afprøves sidevalg, læserækkefølgen i to spalter på side 9 og rettelse af en ingrediens i forhold til originalen. Kør først `pnpm pages`.
 - karton_a.png og karton_b.png er syntetiske etiketter for mælk og fløde. De tester sammenlægning af gentagne fund på to billeder. Testen lader mælkens rest stå tom og indtaster en rest for fløden. Etiketterne siger intet om genkendelse af en rigtig karton fra en bestemt vinkel.
 - Derudover forsøger testen at indlæse en fil med ugyldigt billedindhold, afviser kameraadgang i testprofilen og kontrollerer at en ufærdig tekst stadig er tilgængelig efter genindlæsning i samme fane.
 

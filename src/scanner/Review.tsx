@@ -1,7 +1,11 @@
 import {PantryItem} from '../koekken/KitchenUI'
 import {useEffect,useMemo,useRef,useState} from 'react'
-import {Icon} from '../ui'
-import {parseRecipe} from '../domain'
+import {Icon,Modal} from '../ui'
+import {readRecipe} from '../domain/parse'
+import {rangeLabel} from '../domain/units'
+import {LineImage} from './LineImage'
+import type {ScanDetails} from './recipeScan'
+import './reading.css'
 import {emptyStock,type Recipe,type Stock} from '../types'
 import {places} from './Capture'
 import {normalized,quantityText,quantityValue,type Finding} from './labels'
@@ -23,76 +27,143 @@ function Photos({pages}:{pages:Page[]}) {
   </div>
 }
 
-export type ReviewState={original:string,current:string,source:string,doubt:string[],pages:Page[],via:string}
-type ReviewProps={item:ReviewState,change:(text:string)=>void,edit:(r:Recipe)=>void,go:(page:string,id?:string)=>void,recipes:Recipe[]}
-const temp=/°|grader|ovn.{0,15}\d|[?\uFFFD]/i
+export type ReviewState={original:string,current:string,source:string,doubt:string[],pages:Page[],via:string,details?:ScanDetails,checked?:string[]}
+type ReviewProps={item:ReviewState,change:(text:string,checked?:string[])=>void,edit:(r:Recipe)=>void,go:(page:string,id?:string)=>void,recipes:Recipe[]}
+const temp=/°|grader|ovn.{0,15}\d/i
 const suspicious=/[?%\uFFFD]|[Oo]\s*[,.]\s*\d|\d+\s*[½¼¾⅔⅓]|^\s*\d{3,}\s*(?:dl|tsk|spsk)\b/i
-const mark=(line:string,item:ReviewState)=>!!line.trim()&&(suspicious.test(line)||(item.pages.length>0&&temp.test(line))||item.doubt.some(v=>normalized(v)===normalized(line)))
+const unresolved=/[?\uFFFD]|ulæselig/i
+
+function LineEdit({text,title,reason,page,box,save,close}:{
+ text:string,title:string,reason:string,page?:Page,box?:import('./layout').PageLine,
+ save:(s:string)=>void,close:()=>void
+}){
+ const [value,set]=useState(text)
+ const field=useRef<HTMLInputElement>(null)
+ function insert(fraction:string){
+  const el=field.current
+  if(!el)return
+  const i=el.selectionStart??value.length,j=el.selectionEnd??i
+  set(value.slice(0,i)+fraction+value.slice(j))
+  requestAnimationFrame(()=>{el.focus();el.setSelectionRange(i+1,i+1)})
+ }
+ return <Modal title={title} close={close}>
+  {page&&box?<LineImage page={page} box={box}/>:page?<div className="scanInspect"><img alt="Originalen" src={page.preview}/></div>:null}
+  {reason&&<p>{reason}</p>}
+  <form className="stack" onSubmit={e=>{e.preventDefault();if(value.trim())save(value.trim())}}>
+   <label>Ret linjen<input ref={field} autoFocus value={value} onChange={e=>set(e.target.value)}/></label>
+   <div className="row scanFractions">{['½','¼','¾','⅓','⅔','°'].map(s=><button type="button" className="btn outline" key={s} onClick={()=>insert(s)}>{s}</button>)}</div>
+   <div className="row"><button className="btn primary" disabled={!value.trim()}>{unresolved.test(value)?'Behold til senere':'Godkend linje'}</button>
+    <button className="btn bare" type="button" onClick={close}>Annuller</button></div>
+  </form>
+ </Modal>
+}
 
 export function Review({item,change,edit,go,recipes}:ReviewProps){
-  const area=useRef<HTMLTextAreaElement>(null)
-  const draft=useMemo(()=>parseRecipe(item.current),[item.current])
-  const lines=item.current.split('\n')
-  const warnings=lines.flatMap((line,i)=>mark(line,item)?[i]:[])
-  const oven=warnings.some(i=>temp.test(lines[i]))
+  const parsed=useMemo(()=>readRecipe(item.current),[item.current]),draft=parsed.recipe
+  const [selected,select]=useState<number|null>(null)
+  const [undo,remember]=useState<{current:string,checked?:string[]}>()
+  const original=useMemo(()=>item.original.split('\n'),[item.original])
+  const lines=useMemo(()=>item.current.split('\n'),[item.current])
+  const sameRows=original.length===lines.length
+  const ids=new Set(item.checked||[])
+  const key=(i:number)=>JSON.stringify([i,lines[i]])
+  const checked=(i:number)=>ids.has(key(i))&&!unresolved.test(lines[i])
+  const issues=new Map<number,string>()
+  const doubts=useMemo(()=>new Set(item.doubt.map(normalized)),[item.doubt])
+  for(const [i,t] of lines.entries()){
+    if(!t.trim())continue
+    if(doubts.has(normalized(t)))issues.set(i,'Sammenlign linjen med originalen.')
+    if(suspicious.test(t))issues.set(i,'Tjek tal og enheder. Vær særligt opmærksom på brøker.')
+    if(item.pages.length&&temp.test(t))issues.set(i,'Kontrollér temperaturen mod originalen.')
+    if(unresolved.test(t))issues.set(i,'Denne linje er svær at læse. Skriv det, du ser på originalen.')
+  }
+  for(const w of parsed.warnings)if(lines[w.line]?.trim())issues.set(w.line,w.reason)
+  const warnings=[...issues.keys()].filter(i=>!checked(i)).sort((a,b)=>a-b)
+  const pending=new Set(warnings)
   const sameTitle=recipes.filter(r=>r.title && normalized(r.title)===normalized(draft.title))
-  function focusLine(index:number) {
-    const field=area.current
-    if(!field)return
-    const start=lines.slice(0,index).reduce((size,line)=>size+1+line.length,0)
-    field.focus()
-    field.setSelectionRange(start,start+lines[index].length)
-    field.scrollTop=Math.max(0,parseFloat(getComputedStyle(field).lineHeight)*(index-2))
-    field.scrollIntoView({block:'center'})
+  const location=(i:number)=>sameRows?item.details?.locations[i]:undefined
+  function saveLine(i:number,text:string){
+    const next=lines.slice()
+    next[i]=text
+    const nextText=next.join('\n')
+    remember({current:item.current,checked:item.checked})
+    ids.delete(key(i))
+    if(!unresolved.test(text))ids.add(JSON.stringify([i,text]))
+    change(nextText,[...ids])
+    select(null)
   }
   function finish() {
-    // Preserve the scanned line even when an amount is corrected during review.
-    const original=item.original.split('\n')
-    let cursor=0
-    const ingredients=draft.ingredients.map(ing=>{
-      const index=lines.findIndex((line,i)=>i>=cursor && line.includes(ing.raw))
-      if(index===-1) return ing
-      cursor=index+1
-      const raw=original.length===lines.length ? original[index].trim() : ing.raw
-      return {...ing,raw:raw||ing.raw,uncertain:!!ing.uncertain||mark(lines[index],item)}
+    // Keep source pixels and text even if a line was corrected by hand.
+    const uncertain=(indices:number[],flag?:boolean)=>indices.some(i=>pending.has(i))||!!flag&&(!indices.length||!indices.every(checked))
+    const ingredients=draft.ingredients.map((ing,i)=>{
+      const rows=parsed.ingredientLines[i]||[]
+      const different=sameRows&&rows.some(n=>original[n]!==lines[n])
+      return {...ing,raw:different?rows.map(n=>original[n]).join('\n')||ing.raw:ing.raw,uncertain:uncertain(rows,ing.uncertain)}
     })
-    const steps=draft.steps.map(step=>({...step,uncertain:!!step.uncertain || (item.pages.length>0 && (temp.test(step.text)||item.doubt.some(v=>v.includes(step.text))))}))
+    const steps=draft.steps.map((step,i)=>({...step,uncertain:uncertain(parsed.stepLines[i]||[],step.uncertain)}))
     edit({...draft,source:item.source,sourceText:item.original,sourceImages:item.pages.map(p=>p.src),ingredients,steps})
   }
-  return <div className="half">
-    <section className="card stack scanSource">
-      <Photos pages={item.pages}/>
-      <h2>{item.pages.length?'Første aflæsning':'Originaltekst'}</h2>
-      {item.pages.length>0&&<small>Udkastet kan foreslå en anden brøk efter kontrol af tegnets form. Sammenlign altid med billedet.</small>}
-      <div className="sheet scanSheet">{item.original.split('\n').map((line,i)=><div key={i}>{mark(line,item)?<mark>{line}</mark>:line||<br/>}</div>)}</div>
-      <small>{item.source}</small>
+  function lineButton(indices:number[],label:string,order:string){
+    const index=indices.find(i=>pending.has(i))??indices[0]
+    if(index===undefined)return <p>{label}</p>
+    return <button type="button" className="scanDraftLine" onClick={()=>select(index)}>
+      <span className="scanOrdinal">{order}</span><span>{label}</span>
+      <Icon name={pending.has(index)?'alert-circle':'pencil'} size={17}/>
+    </button>
+  }
+  const pos=selected===null?undefined:location(selected)
+  return <>
+    <section className="card scanDigest">
+      <div><small>Udkast · {draft.ingredients.length} ingredienser · {draft.steps.length} trin</small>
+       <h2>{draft.title||'Titel mangler'}</h2>
+       <span>{[draft.servings?draft.servings+' pers.':'Antal ikke angivet',draft.minutes!=null?draft.minutes+' min.':'Tid ikke angivet'].join(' · ')}</span>
+      </div>
+      <div className="row">
+        <button className="btn primary" disabled={!item.current.trim()||item.current.length>50000} onClick={finish}><Icon name="check"/>{sameTitle.length?'Redigér som ny kopi':'Bekræft og redigér'}</button>
+        <button className="btn bare" onClick={()=>go(item.via)}>{item.pages.length?'Tilbage til sider':'Tilbage til kilde'}</button>
+      </div>
     </section>
-    <div className="stack">
-      <section className="card stack">
-        <h2>Kontrollér opskriften</h2>
-        {!!warnings.length&&<div className="stack">
-          <div><span className="pill warn"><Icon name="alert-circle" size={16}/>{warnings.length} {warnings.length===1?'linje':'linjer'} til kontrol</span></div>
-          <small>{oven?'Kontrollér temperaturen mod originalen. Lad tvivlsomme tal stå åbne. ':''}Tryk på en linje for at rette den.</small>
-          <div className="scanWarnings">{warnings.slice(0,40).map(i=><button key={i} className="textlink" onClick={()=>focusLine(i)}><Icon name="pencil" size={16}/>{lines[i]}</button>)}</div>
-        </div>}
-        {item.pages.length>0&&<small>Se også efter fejl i tal og enheder uden markering.</small>}
-        <label>Ret teksten her<textarea ref={area} rows={11} value={item.current} maxLength={50000} onChange={e=>change(e.target.value)}/></label>
-        <div className="row">
-          <button className="btn primary" disabled={!item.current.trim()} onClick={finish}><Icon name="check"/>{sameTitle.length?'Redigér som ny kopi':'Bekræft og redigér'}</button>
-          <button className="btn bare" onClick={()=>go(item.via)}>{item.pages.length?'Tilbage til sider':'Tilbage til kilde'}</button>
-        </div>
+    {sameTitle.length>0&&<section className="callout stack"><h3><Icon name="duplicate-review"/> Samme titel i kogebogen</h3><p>Behold begge ved at redigere en ny kopi, eller åbn den eksisterende opskrift.</p>
+      {sameTitle.map(r=><button key={r.id} className="btn outline" onClick={()=>go('recipe',r.id)}>{r.title}{r.archived?' · Arkiv':''}</button>)}</section>}
+    <div className="half scanCompare">
+      <section className="card stack scanSource">
+        <Photos pages={item.pages}/>
+        <h2>{item.pages.length?'Første aflæsning':'Originaltekst'}</h2>
+        <div className="sheet scanSheet">{original.map((line,i)=><div key={i}>{sameRows&&pending.has(i)?<mark>{line}</mark>:line||<br/>}</div>)}</div>
+        <small>{item.source}</small>
       </section>
-      {sameTitle.length>0&&<section className="callout stack"><h3><Icon name="duplicate-review"/> Samme titel i kogebogen</h3><p>Behold begge ved at redigere en ny kopi, eller åbn den eksisterende opskrift.</p>
-        {sameTitle.map(r=><button key={r.id} className="btn outline" onClick={()=>go('recipe',r.id)}>{r.title}{r.archived?' · Arkiv':''}</button>)}</section>}
-      <section className="card stack">
-        <h2>Udkast</h2>
-        <h3>{draft.title||'Titel mangler'}</h3>
-        <div><div className="line"><span>Personer</span><strong>{draft.servings??'Ikke angivet'}</strong></div>
-        <div className="line"><span>Tid</span><strong>{draft.minutes!=null?draft.minutes+' min.':'Ikke angivet'}</strong></div></div>
-        <small>{draft.ingredients.length} ingredienser · {draft.steps.length} trin</small>
-      </section>
+      <div className="stack">
+        <section className="card stack scanInspectCard">
+          <h2>Kontrollér opskriften</h2>
+          {item.details?.notes.map((note,i)=><small key={i}>{note}</small>)}
+          {!!warnings.length&&<div className="stack">
+            <div className="between"><span className="pill warn"><Icon name="alert-circle" size={16}/>{warnings.length} {warnings.length===1?'linje':'linjer'} til kontrol</span>
+             <button className="btn outline" onClick={()=>select(warnings[0])}>Tjek næste</button>
+            </div>
+            <div className="scanWarnings">{warnings.slice(0,100).map(i=><button key={i} className="textlink scanFlag" onClick={()=>select(i)}>
+             <span>{location(i)?'Side '+(location(i)!.page+1)+' · ':''}{lines[i]}</span><Icon name="pencil" size={16}/>
+            </button>)}</div>
+          </div>}
+          {undo&&<button type="button" className="btn bare" onClick={()=>{change(undo.current,undo.checked||[]);remember(undefined)}}><Icon name="undo-2"/>Fortryd linjerettelse</button>}
+          {item.pages.length>0&&<small>Tryk på en linje for at sammenligne med billedet. Se også efter manglende tekst.</small>}
+          {!draft.ingredients.length&&<p className="callout warn">Ingen ingredienser fundet. Skriv »Ingredienser« før listen, eller tilføj dem i redigeringen.</p>}
+          {!draft.steps.length&&<p className="callout warn">Ingen trin fundet. Sæt »Sådan gør du« før trinene, eller tilføj en side mere.</p>}
+          <label>Ret teksten her<textarea rows={9} value={item.current} maxLength={50000} onChange={e=>{remember(undefined);change(e.target.value,[])}}/></label>
+          {item.current.length>50000&&<p role="alert">Forkort teksten til højst 50.000 tegn.</p>}
+        </section>
+        {(draft.ingredients.length>0||draft.steps.length>0)&&<section className="card stack">
+          <h2>Sådan er teksten opdelt</h2>
+          {!!draft.ingredients.length&&<div><h3>Ingredienser</h3>{draft.ingredients.map((ing,i)=><div key={i}>
+           {ing.group&&ing.group!==draft.ingredients[i-1]?.group&&<strong>{ing.group}</strong>}
+           {lineButton(parsed.ingredientLines[i]||[],[rangeLabel(ing.amount,ing.max,ing.unit),ing.name,ing.note].filter(Boolean).join(' '),'•')}
+          </div>)}</div>}
+          {!!draft.steps.length&&<div><h3>Fremgangsmåde</h3>{draft.steps.map((s,i)=><div key={i}>{lineButton(parsed.stepLines[i]||[],s.text,String(i+1))}</div>)}</div>}
+        </section>}
+      </div>
     </div>
-  </div>
+    {selected!==null&&<LineEdit key={selected} title={(pos?'Side '+(pos.page+1)+' · ':'')+'Linje '+(selected+1)} text={lines[selected]} reason={issues.get(selected)||''}
+      page={pos?item.pages[pos.page]:item.pages.length===1?item.pages[0]:undefined} box={pos?.box} close={()=>select(null)} save={s=>saveLine(selected,s)}/>}
+  </>
 }
 
 type Item=Finding & {id:string,checked:boolean,first:boolean,place:string,date:string,remaining:string,packageText:string,target:string,targetUpdated?:number,hits?:Hit[]}

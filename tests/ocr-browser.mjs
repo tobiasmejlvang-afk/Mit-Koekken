@@ -1,64 +1,9 @@
 // node tests/ocr-browser.mjs [baseline SHA]. No persistent app build or test profile.
 // Only an explicitly trusted, local Git revision can be used as a comparison.
-import {execFileSync} from 'node:child_process'
 import assert from 'node:assert/strict'
-import {readFileSync} from 'node:fs'
-import {createServer} from 'node:http'
-import {once} from 'node:events'
-import {fileURLToPath} from 'node:url'
-import {resolve} from 'node:path'
-import {build} from 'vite'
-import {chromium} from 'playwright'
-const root=fileURLToPath(new URL('../',import.meta.url))
+import {inBrowser} from './ocr-quality-runner.mjs'
 const ref=process.argv[2]
-if(ref)assert.match(ref,/^[0-9a-f]{7,40}$/)
-const old=ref&&execFileSync('git',['show',ref+':src/scanner/ocr.ts'],{cwd:root,encoding:'utf8'})
-const entry=resolve(root,'src/scanner/ocr-probe.ts').replaceAll('\\','/')
-const previous=entry.replace('-probe','-previous')
-const base='/Mit-Koekken/'
-const bundle=await build({root,base,publicDir:false,configFile:false,logLevel:'error',
-  plugins:[{name:'ocr-probe',enforce:'pre',resolveId(id){if(id===entry||id===previous)return id;if(id==='./ocr-previous.ts')return previous},
-    load(id){
-      if(id===previous&&old)return old
-      if(id===entry)return [
-        "export {readLocal as current} from './ocr.ts'",
-        "export {makePage} from './media.ts'",
-        old?"export {readLocal as previous} from './ocr-previous.ts'":''
-      ].join('\n')
-    }}],
-  build:{write:false,target:'es2022',rollupOptions:{input:entry,preserveEntrySignatures:'strict',output:{entryFileNames:'ocr-probe.js'}}}
-})
-const assets=new Map(bundle.output.map(x=>[base+x.fileName,x.type==='chunk'?x.code:x.source]))
-for(const name of ['dan.traineddata','worker.min.js','tesseract-core-lstm.wasm.js']){
-  assets.set(base+'ocr/'+name,readFileSync(resolve(root,'public/ocr',name)))
-}
-for(const name of ['side1','side2','karton_a','karton_b']){
-  assets.set(base+name+'.png',readFileSync(resolve(root,'tests/scanner-files',name+'.png')))
-}
-const server=createServer((req,res)=>{
-  const url=req.url
-  res.setHeader('content-security-policy',"default-src 'self'; img-src 'self' data:; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' blob: data:")
-  if(url===base){res.setHeader('content-type','text/html');res.end('<!doctype html><meta charset="utf-8"><title>OCR</title>');return}
-  if(!assets.has(url)){res.writeHead(404);res.end();return}
-  res.setHeader('content-type',url.endsWith('js')?'text/javascript':url.endsWith('.png')?'image/png':'application/octet-stream')
-  res.setHeader('cache-control','public,max-age=3600')
-  res.end(assets.get(url))
-})
-server.listen(0,'127.0.0.1')
-await once(server,'listening')
-let browser
-try{
-  const origin='http://127.0.0.1:'+server.address().port
-  browser=await chromium.launch({channel:'msedge',headless:true,timeout:90000})
-  const page=await browser.newPage({locale:'da-DK'})
-  const errors=[]
-  page.context().on('request',req=>{
-    const u=new URL(req.url())
-    if(u.protocol.startsWith('http')&&u.origin!==origin)errors.push(u.origin)
-  })
-  page.on('pageerror',err=>errors.push(err.message))
-  page.on('console',msg=>{if(msg.type()==='log')console.log(msg.text())})
-  await page.goto(origin+base,{timeout:90000})
+await inBrowser(async(page,browser)=>{
   const results=await page.evaluate(async compare=>{
     const mod=await import('./ocr-probe.js')
     let started=0,stopped=0
@@ -137,7 +82,6 @@ try{
     return {out,cancelled,preCancelled,restart,layer,started,stopped}
   },!!ref)
   console.log(JSON.stringify({version:browser.version(),...results},null,2))
-  assert.deepEqual(errors,[])
   const {current,previous}=results.out
   function average(ms){return Math.round(ms.reduce((a,b)=>a+b)/ms.length)}
   if(previous){
@@ -159,8 +103,4 @@ try{
   assert.deepEqual(results.restart.lines,current.cartons)
   assert.deepEqual(results.layer.lines,['1½ dl mælk'])
   assert.equal(results.layer.workers,0)
-} finally {
-  await browser?.close()
-  server.close()
-  server.closeAllConnections()
-}
+},ref)

@@ -6,6 +6,8 @@ export type Page = {
   src:string
   preview:string
   layer:string
+  layerLines?:import('./layout').PageLine[]
+  layerNote?:string
   forceImage?:boolean
   rot:number
   crop:Crop
@@ -63,12 +65,12 @@ export async function makePage(name:string,src:string,layer=''):Promise<Page> {
   return {id:crypto.randomUUID(),name,src,preview,layer,...resetView()}
 }
 
-export async function readPages(file:File,max:number,fridge:boolean):Promise<Page[]> {
+export async function readPages(file:File,max:number,fridge:boolean,choose?:(count:number,max:number)=>Promise<number[]>,signal?:AbortSignal):Promise<Page[]> {
   if(!max) throw Error('Der er plads til højst otte sider eller billeder ad gangen.')
   if(!file.size || file.size>16*1024*1024) throw Error('Filen er tom eller over 16 MB.')
   const signature=String.fromCharCode(...new Uint8Array(await file.slice(0,12).arrayBuffer()))
   if(!fridge && signature.startsWith('%PDF-') && (!file.type || file.type==='application/pdf')) {
-    return (await import('./pdf')).readPdf(file,max)
+    return (await import('./pdf')).readPdf(file,max,choose,signal)
   }
   const mime=signature.startsWith('\x89PNG\r\n\x1a\n')?'image/png':
     signature.startsWith('\xff\xd8\xff')?'image/jpeg':

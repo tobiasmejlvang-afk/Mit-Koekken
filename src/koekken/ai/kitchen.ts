@@ -50,7 +50,7 @@ export function decide(data:Scan,answers:Choice[]){
  const current=answers.map(a=>a.state==='keep'?a.value.trim():'').join('\n')
  const original=data.items.map(i=>i.text).join('\n')
  if(Math.max(current.length,original.length)>50000)throw Error('Brug færre sider ad gangen.')
- return {original,current,names:[...names.values()],doubt:answers.flatMap((a,i)=>a.state==='keep'&&(risk(a.value)||data.items[i].reasons.length||data.items[i].alternative!==null)?[a.value]:[])}
+ return {original,current,pages:data.items.map(row=>row.image),names:[...names.values()],doubt:answers.flatMap((a,i)=>a.state==='keep'&&(risk(a.value)||data.items[i].reasons.length||data.items[i].alternative!==null)?[a.value]:[])}
 }
 export function rankDishes<T extends Candidate>(items:T[]){
  // "Tjek" kan aldrig tælle med i fuld dækning. Ubekendte mængder er ikke nul.
@@ -109,23 +109,38 @@ export function compareDevice(kind:'handwriting'|'print',first:string[],second:s
    rows.push({image,text,alternative:alt===text?null:alt,reasons,review:true})
   }
   if(!second){for(const s of left)add(s,null);continue}
-  // Find ens ankerlinjer, så én overset linje ikke forskyder hele siden.
-  const table=Array.from({length:left.length+1},()=>new Uint16Array(right.length+1))
-  for(let i=left.length-1;i>=0;i--)for(let j=right.length-1;j>=0;j--)
-   table[i][j]=left[i]===right[j]?1+table[i+1][j+1]:Math.max(table[i+1][j],table[i][j+1])
+  // Match similar lines across omissions. Numbers stay in the original strings
+  // for review, even when text similarity puts two readings on the same row.
+  const signature=(s:string)=>s.toLowerCase().replace(/[\d½¼¾⅐-⅞.,\s]/g,'').slice(0,96)
+  const shape=(s:string)=>{
+   const key=signature(s),pairs=new Set<string>()
+   for(let i=1;i<key.length;i++)pairs.add(key.slice(i-1,i+1))
+   return {key,pairs}
+  }
+  const l=left.map(shape),r=right.map(shape)
+  function distance(i:number,j:number){
+   if(left[i]===right[j])return 0
+   if(l[i].key===r[j].key)return .32
+   const x=l[i].pairs,y=r[j].pairs
+   if(!x.size||!y.size)return 1.65
+   let common=0
+   for(const pair of x)if(y.has(pair))common++
+   return 1.78-1.42*(2*common/(x.size+y.size))
+  }
+  const table=Array.from({length:left.length+1},()=>new Float64Array(right.length+1))
+  const path=Array.from({length:left.length},()=>new Uint8Array(right.length))
+  for(let i=left.length;i>=0;i--)table[i][right.length]=left.length-i
+  for(let j=right.length;j>=0;j--)table[left.length][j]=right.length-j
+  for(let i=left.length-1;i>=0;i--)for(let j=right.length-1;j>=0;j--){
+   const pair=table[i+1][j+1]+distance(i,j),skipL=1+table[i+1][j],skipR=1+table[i][j+1]
+   table[i][j]=Math.min(pair,skipL,skipR)
+   path[i][j]=table[i][j]===pair?0:skipL<=skipR?1:2
+  }
   let a=0,b=0
   while(a<left.length||b<right.length){
-   if(left[a]===right[b]){add(left[a++],null);b++;continue}
-   const x=a,y=b
-   while((a<left.length||b<right.length)&&left[a]!==right[b]){
-    if(b===right.length||(a<left.length&&table[a+1][b]>=table[a][b+1]))a++
-    else b++
-   }
-   if(a-x===b-y)for(let k=x;k<a;k++)add(left[k],right[y+k-x])
-   else{
-    for(let k=x;k<a;k++)add(left[k],null,'første')
-    for(let k=y;k<b;k++)add(right[k],null,'anden')
-   }
+   if(b===right.length||path[a]?.[b]===1)add(left[a++],null,'første')
+   else if(a===left.length||path[a][b]===2)add(right[b++],null,'anden')
+   else add(left[a++],right[b++])
   }
  }
  return parseScan({kind,items:rows,warnings},kind,first.length)

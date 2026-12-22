@@ -103,6 +103,7 @@ export function Assistant(){
     placeholder="Fx pølser, bacon og pasta til fire på 25 minutter"/>
   </label>
   <div className="row"><Voice set={enter} label="Indtal idé"/><B to="taste" c="bare" icon="taste-profile">Min smag</B>
+   {d.stock.length>0&&<B c="bare" icon="scan-fridge" on={()=>{const s='Hvad kan jeg lave uden at købe ind?';type(s);search(s);show(0)}}>Brug mit lager</B>}
    {mode!=='Automatisk'&&<B c="primary" icon="sparkles" disabled={!text.trim()} on={submit}>Find en ret</B>}
   </div>
  </div>

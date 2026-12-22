@@ -81,10 +81,10 @@ function Camera({add,close,error}:CameraProps) {
 export type CaptureProps={
   smart?:(kind:Kind,onPC:boolean)=>void,pc?:boolean,
   page:string,pages:Page[],setPages:(pages:Page[])=>void,files:(files:File[])=>void,
-  place:string,setPlace:(v:string)=>void,read:()=>void,
+  place:string,setPlace:(v:string)=>void,read:(raw?:boolean)=>void,resume?:()=>void,
   busy:string,error:(msg:string)=>void,go:(page:string)=>void,recognize:(mode:'shelf'|'close',labels:boolean)=>void
 }
-export function Capture({smart,pc,page,pages,setPages,files,place,setPlace,read,recognize,busy,error,go}:CaptureProps) {
+export function Capture({smart,pc,page,pages,setPages,files,place,setPlace,read,resume,recognize,busy,error,go}:CaptureProps) {
   const [detail,chooseDetail]=useState(false)
   const [labels,includeLabels]=useState(false)
   const input=useRef<HTMLInputElement>(null)
@@ -94,6 +94,16 @@ export function Capture({smart,pc,page,pages,setPages,files,place,setPlace,read,
   const selected=pages[pos]
   const fridge=page==='fridgeScan'
   const onlyFile=page==='file'
+  useEffect(()=>{
+    function paste(e:ClipboardEvent){
+      if(camera||busy||e.defaultPrevented||!e.clipboardData?.files.length||
+        (e.target instanceof Element&&e.target.closest('input,textarea,[contenteditable]')))return
+      const images=Array.from(e.clipboardData.files).filter(f=>f.type.startsWith('image/'))
+      if(images.length){e.preventDefault();add(images)}
+    }
+    window.addEventListener('paste',paste)
+    return ()=>window.removeEventListener('paste',paste)
+  },[camera,busy,pages])
   const full=pages.length>=maxPages
   const hint=fridge?'Tag ét billede pr. hylde i godt lys. Gå tættere på små varer, eller beskær billedet, før du scanner.':'Hold kameraet lige over opskriften i godt lys. Få alle fire hjørner med.'
   function update(patch:Partial<Page>) {
@@ -113,12 +123,22 @@ export function Capture({smart,pc,page,pages,setPages,files,place,setPlace,read,
   }
   const browse=<button className="btn outline" disabled={full||camera} onClick={()=>input.current?.click()}><Icon name="import-file"/>{pages.length?'Tilføj filer':'Vælg filer'}</button>
   const startCamera=()=>{error('');openCamera(true)}
+  const phone=useRef<HTMLInputElement>(null)
+  const nativeCamera=!fridge&&/Android|iPhone|iPad/i.test(navigator.userAgent)&&!camera&&<button type="button" className="btn outline" disabled={full} onClick={()=>phone.current?.click()}><Icon name="camera"/>Brug enhedens kameraapp</button>
   const cameraButton=<button className="btn primary" disabled={full} onClick={startCamera}>{pages.length?<ChefIcon name="retake"/>:<Icon name="camera"/>}{pages.length?'Tag endnu et foto':'Åbn kamera'}</button>
   const manual=<button className="btn outline" onClick={()=>go(fridge?'ingredient':'text')}><Icon name={fridge?'pencil':'paste-text'}/>{fridge?'Tilføj manuelt':'Indsæt tekst'}</button>
+  const actions=selected&&!camera&&!fridge&&<div className="scanActions">
+    <div className="row">
+      {resume&&<button type="button" className="btn primary" onClick={resume}><Icon name="pencil"/>Fortsæt gennemgang</button>}
+      <button type="button" className={resume?'btn outline':'btn primary'} onClick={()=>read()}><Icon name="scan-text"/>Læs og gennemgå</button>
+    </div>
+    <small>{resume?'En ny læsning starter forfra. Fortsæt for at beholde dine rettelser.':'Trykt opskrift · Lyset og skæve linjer kontrolleres automatisk.'}</small>
+  </div>
   const sliders=[['left','Venstre'],['right','Højre'],['top','Top'],['bottom','Bund']] as const
   return <div className="split">
     <div className="stack" onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();if(!camera)add(Array.from(e.dataTransfer.files))}}>
       <input hidden ref={input} type="file" multiple accept={formats+(fridge?'':',application/pdf')} onChange={e=>{add(Array.from(e.target.files||[]));e.target.value=''}}/>
+      {nativeCamera&&<input hidden ref={phone} type="file" capture="environment" accept="image/*" onChange={e=>{add(Array.from(e.target.files||[]));e.target.value=''}}/>}
       {camera?<Camera close={()=>openCamera(false)} add={add} error={error}/>:selected?
         <div className="card stack">
           <div className="between">
@@ -126,6 +146,8 @@ export function Capture({smart,pc,page,pages,setPages,files,place,setPlace,read,
             <button className="btn outline" onClick={()=>{const {left,right,top,bottom}=selected.crop;update({rot:(selected.rot+90)%360,crop:{top:left,left:bottom,bottom:right,right:top}})}}><Icon name="rotate-cw"/>Rotér</button>
           </div>
           <Preview page={selected}/>
+          {actions}
+          {selected.layerNote&&<small>{selected.layerNote}</small>}
           {selected.layer&&<label className="row"><input type="checkbox" checked={!!selected.forceImage} onChange={e=>update({forceImage:e.target.checked})}/><span>Læs siden som billede, hvis PDF-teksten er mangelfuld</span></label>}
           <details className="scanCrop">
             <summary>Beskær eller ret lyset</summary>
@@ -135,22 +157,25 @@ export function Capture({smart,pc,page,pages,setPages,files,place,setPlace,read,
                 <input type="range" min={0} max={90-selected.crop[({left:'right',top:'bottom',right:'left',bottom:'top'} as const)[key]]} value={selected.crop[key]} onChange={e=>update({crop:{...selected.crop,[key]:Number(e.target.value)}})}/>
               </label>)}</div>
               <label>Lysstyrke · {selected.brightness} %<input type="range" min={60} max={160} value={selected.brightness} onChange={e=>update({brightness:Number(e.target.value)})}/></label>
+              {!fridge&&<button type="button" className="btn outline" onClick={()=>read(true)}><Icon name="rotate-cw"/>Læs billederne uden automatisk forbedring</button>}
               <button className="btn outline" onClick={()=>update(resetView())}><Icon name="undo-2"/>Nulstil udsnit og lys</button>
               {selected.layer&&<small>Hele PDF-siden bruger tekstlaget. Et udsnit eller en rotation bruger billedlæsning.</small>}
             </div>
           </details>
           <div className="row">{cameraButton}{browse}</div>
         </div>:onlyFile?
-        <div className="card stack"><h2>Vælg dine sider</h2><div className="drop"><KitchenArt name="recipe-camera" size={108}/><h3>Slip billeder eller en PDF her</h3><small>JPG, PNG, WebP eller PDF · Flere sider kan samles</small>{browse}</div></div>:
+        <div className="card stack"><h2>Vælg dine sider</h2><div className="drop"><KitchenArt name="recipe-camera" size={108}/><h3>Slip billeder eller en PDF her</h3><small>Du kan også indsætte et skærmbillede med Ctrl + V.</small>{browse}</div></div>:
         <div className={'capture scanStart'+(fridge?' fridgeWelcome':'')} style={fridge?{backgroundImage:'linear-gradient(180deg,rgba(8,33,25,.6),rgba(8,33,25,.88)),url('+import.meta.env.BASE_URL+'photos/fridge.webp)'}:undefined}><div className="stack">
           <Icon name={fridge?'scan-fridge':'scan-recipe'} size={58}/>
           <h2>{fridge?'Fra hylde til lager':'Fra side til opskrift'}</h2>
           <p>{fridge?'Genkend råvarer uden etiketter. Lokal læsning holder dine fotos på enheden.':'Du vælger selv, hvornår kameraet tændes.'}</p>
           <div className="row">{cameraButton}{browse}</div>
+          {!fridge&&<small>Har du et skærmbillede? Indsæt med Ctrl + V.</small>}
         </div></div>}
-      <small>JPG, PNG eller WebP{fridge?'':' og PDF'} · Højst 8 sider, 16 MB pr. fil og 32 MB i alt.</small>
+      <small>JPG, PNG eller WebP{fridge?'':' og PDF'} · Op til 8 sider pr. opskrift, 16 MB pr. fil og 32 MB i alt.</small>
     </div>
     <div className="stack">
+      {smart&&!fridge&&!camera&&pages.length>0&&<KitchenChoice pc={!!pc} key={JSON.stringify(pages.map(p=>[p.id,p.rot,p.crop,p.brightness,p.forceImage]))} fridge={false} pages={pages} send={smart}/>}
       <div className="card stack">
         <h2>{fridge?'Find råvarer':pages.length||onlyFile?'Rækkefølge':'Få hele siden med'}</h2>
         {!pages.length&&<p className="muted">{onlyFile?'Her kan du flytte siderne, når du har valgt dem.':hint}</p>}
@@ -178,12 +203,12 @@ export function Capture({smart,pc,page,pages,setPages,files,place,setPlace,read,
           <label className="row"><input type="checkbox" checked={labels} onChange={e=>includeLabels(e.target.checked)}/><Icon name="check-label"/>Læs også etiketter</label>
           <small><Icon name="scan-barcode" size={18}/> Stregkode · Vis varenavnet på emballagen. Scanneren læser kun teksten.</small>
           <button type="button" className="btn primary" disabled={!pages.length||camera} onClick={()=>recognize(detail?'close':'shelf',labels)}><Icon name="sparkles"/>Genkend råvarer</button>
-        </div>:<p className="callout">Siderne læses her på enheden. Håndskrift og svage tal kan være svære at læse. Sammenlign med originalen, før du gemmer.</p>}
-        <button className={fridge?'btn outline':'btn primary'} disabled={!pages.length||camera} onClick={read}><Icon name="scan-text"/>{fridge?'Læs etiketter lokalt':'Læs og gennemgå'}</button>
-        {smart&&!camera&&pages.length>0&&<KitchenChoice pc={!!pc} key={JSON.stringify(pages.map(p=>[p.id,p.rot,p.crop,p.brightness]))} fridge={fridge} pages={pages} send={smart}/>}
+        </div>:<small>Læsningen sker på enheden. Sammenlign især mængder med originalen.</small>}
+        {fridge&&<button className="btn outline" disabled={!pages.length||camera} onClick={()=>read()}><Icon name="scan-text"/>Læs etiketter lokalt</button>}
+        {smart&&fridge&&!camera&&pages.length>0&&<KitchenChoice pc={!!pc} key={JSON.stringify(pages.map(p=>[p.id,p.rot,p.crop,p.brightness]))} fridge={fridge} pages={pages} send={smart}/>}
 
       </div>
-      <div className="callout stack"><strong>Andre muligheder</strong><div className="row">{!selected&&onlyFile&&!camera&&cameraButton}{manual}</div></div>
+      <div className="callout stack"><strong>Andre muligheder</strong><div className="row">{!selected&&onlyFile&&!camera&&cameraButton}{nativeCamera}{manual}</div></div>
     </div>
   </div>
 }

@@ -1,8 +1,10 @@
 import type { Worker } from 'tesseract.js'
 import {canUseLayer,renderPage,type Page} from './media'
 import {fraction} from './fractions'
+import {prepare,type Prepared,type Region} from './paper'
 
-export type Reading={texts:string[],revised:string[],doubt:string[]}
+export type Reading={texts:string[],revised:string[],doubt:string[],regions:Region[][],notes:string[]}
+export type ScanMode='auto'|'single'|'raw'
 export type Progress=(status:string)=>void
 
 // Keep at most one *idle* language engine. A second caller never borrows a busy
@@ -62,8 +64,8 @@ async function recognitionCanvas(p:Page){
   return enlarged
 }
 
-export async function readLocal(pages:Page[],update:Progress,signal:AbortSignal,labels=false):Promise<Reading> {
-  const texts:string[]=[],revised:string[]=[],doubt:string[]=[]
+export async function readLocal(pages:Page[],update:Progress,signal:AbortSignal,labels=false,mode:ScanMode='auto'):Promise<Reading> {
+  const texts:string[]=[],revised:string[]=[],doubt:string[]=[],regions:Region[][]=[],notes:string[]=[]
   const cancelled=()=>Error('Aflæsning afbrudt. Dine billeder er her stadig.')
   if(signal.aborted)throw cancelled()
   let engine:Engine|undefined
@@ -80,7 +82,7 @@ export async function readLocal(pages:Page[],update:Progress,signal:AbortSignal,
     for(const p of pages) {
       if(finished())throw cancelled()
       n++
-      if(canUseLayer(p)) { texts.push(p.layer); revised.push(p.layer); continue }
+      if(canUseLayer(p)) { texts.push(p.layer); revised.push(p.layer); regions.push([]); continue }
       if(!engine) {
         engine=idle||{}
         idle=undefined
@@ -92,46 +94,88 @@ export async function readLocal(pages:Page[],update:Progress,signal:AbortSignal,
       }
       const worker=engine.worker
       if(finished()||!worker)throw cancelled()
-      const canvas=await recognitionCanvas(p)
+      let sheet=prepare(await recognitionCanvas(p),!labels&&mode!=='raw')
       try {
-        if(finished())throw cancelled()
-        // Encode before handing the input to Tesseract. Its canvas path would
-        // continue posting to an already terminated worker on a mid-encode abort.
-        const blob=await new Promise<Blob>((ok,fail)=>canvas.toBlob(
-          value=>value?ok(value):fail(Error('Billedet kunne ikke klargøres. Vælg et mindre udsnit.')),'image/png'))
-        if(finished())throw cancelled()
-        const bytes=new Uint8Array(await blob.arrayBuffer())
-        if(finished())throw cancelled()
-        // The browser implementation accepts byte arrays, typed as Buffer by tesseract.js.
-        const {data}=await worker.recognize(bytes as Buffer,{}, {text:true,blocks:!labels})
-        if(finished())throw cancelled()
+        const scan=async({image}:Prepared)=>{
+          if(finished())throw cancelled()
+          // Pass bytes to Tesseract to avoid a late postMessage on a terminated
+          // worker when cancelling while the browser is encoding the raster.
+          const blob=await new Promise<Blob>((ok,fail)=>image.toBlob(
+            value=>value?ok(value):fail(Error('Billedet kunne ikke klargøres. Vælg et mindre udsnit.')),'image/png'))
+          if(finished())throw cancelled()
+          const bytes=new Uint8Array(await blob.arrayBuffer())
+          if(finished())throw cancelled()
+          const {data}=await worker.recognize(bytes as Buffer,{}, {text:true,blocks:!labels})
+          if(finished())throw cancelled()
+          return data
+        }
+        let data=await scan(sheet)
+        const alternatives:string[]=[]
+        // Never repeat labels, the two distinct handwriting passes, or a confident result.
+        // On very weak pages, try the source without correction, with automatic layout.
+        if(!labels&&mode==='auto'&&sheet.ink&&(!data.text.trim()||data.confidence<55)){
+          update('Tjekker svær tekst på side '+n+' …')
+          const {PSM}=await import('tesseract.js')
+          if(finished())throw cancelled()
+          const other=prepare(await recognitionCanvas(p),false)
+          try{
+            if(finished())throw cancelled()
+            await worker.setParameters({tessedit_pageseg_mode:PSM.AUTO})
+            const fallback=await scan(other)
+            await worker.setParameters({tessedit_pageseg_mode:PSM.SINGLE_BLOCK})
+            if(finished())throw cancelled()
+            const letters=(s:string)=>s.replace(/[^\p{L}\p{N}]/gu,'').length
+            if(fallback.confidence>=Math.max(58,data.confidence+8)&&letters(fallback.text)>=Math.max(3,letters(data.text)*.75)){
+              const previous=new Set(data.text.trim().split('\n'))
+              alternatives.push(...fallback.text.trim().split('\n').filter(l=>!previous.has(l)))
+              const old=sheet;sheet=other;data=fallback
+              old.image.width=old.image.height=1
+              sheet.notes.push('Nyt forsøg med oprindelig belysning. Tjek teksten')
+            }
+          }finally{if(other!==sheet)other.image.width=other.image.height=1}
+        }
+        if(sheet.notes.length)notes.push('Side '+n+' · '+sheet.notes.join(' · '))
         const text=data.text.trim()
         texts.push(text)
-        const lines=text.split('\n')
+        const lines=text.split('\n'),boxes:Region[]=[]
         let next=0
-        if(!labels && data.confidence<65 && !data.blocks?.length) doubt.push(...text.split('\n'))
+        doubt.push(...alternatives)
+        if(!labels && data.confidence<65 && !data.blocks?.length)doubt.push(...lines)
         for(const block of data.blocks||[]) for(const para of block.paragraphs) for(const line of para.lines) {
-          if(line.confidence<85 || line.words.some(word=>word.confidence<72)) doubt.push(line.text.trim())
-          if(!labels && line.text.includes('%')){
-            const index=lines.findIndex((value,i)=>i>=next && value.trim()===line.text.trim())
+          const value=line.text.trim()
+          const box=sheet.locate(value,line.bbox)
+          if(box)boxes.push(box)
+          if(line.confidence<85 || line.words.some(word=>word.confidence<72))doubt.push(value)
+          // Guard against a fraction read as just digits. Test numeric words
+          // only at the beginning of a measured ingredient, never times or temperatures.
+          const quantity=/^\d{0,2}(?:[17]2|[137]4)\s+(?:dl|cl|ml|l|g|kg|tsk|spsk|knsp)\b/i.test(value)
+          if(!labels&&(quantity||value.includes('%'))){
+            const index=lines.findIndex((s,i)=>i>=next&&s.trim()===value)
             if(index<0)continue
             next=index+1
+            let pos=0
             for(const word of line.words) {
-              const suggested=fraction(canvas,word)
+              const offset=lines[index].indexOf(word.text,pos)
+              if(offset<0)continue
+              pos=offset+word.text.length
+              if(!word.text.includes('%')&&(!quantity||offset!==lines[index].search(/\S/)))continue
+              const suggested=fraction(sheet.image,word)
               if(!suggested)continue
               doubt.push(lines[index])
-              lines[index]=lines[index].replace(word.text,suggested)
+              lines[index]=lines[index].slice(0,offset)+suggested+lines[index].slice(pos)
+              pos=offset+suggested.length
               doubt.push(lines[index])
             }
           }
         }
+        regions.push(boxes)
         revised.push(lines.join('\n'))
-      } finally { canvas.width=canvas.height=1 }
+      } finally { sheet.image.width=sheet.image.height=1 }
     }
     // Tesseract writes the last source into its worker's in-memory filesystem.
     // Unlink that file before keeping the engine warm between jobs.
     if(engine?.worker)await engine.worker.FS('unlink',['/input'])
-    return {texts,doubt,revised}
+    return {texts,doubt:[...new Set(doubt.filter(Boolean))],revised,regions,notes}
   }
   try {
     const result=await Promise.race([read(),interrupted])

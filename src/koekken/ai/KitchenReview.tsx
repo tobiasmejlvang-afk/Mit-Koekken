@@ -8,11 +8,11 @@ export function ChefIcon({name}:{name:string}){
 }
 
 type Props={
- data:Scan,source:(photo:number,zoom:boolean)=>ReactNode,
+ data:Scan,excerpt?:(row:Scan['items'][number])=>ReactNode,source:(photo:number,zoom:boolean)=>ReactNode,
  finish:(result:ReturnType<typeof decide>)=>void, cancel:()=>void
 }
 /** Mount with a new key for every scan. No optimistic commits to storage. */
-export function KitchenReview({data:scan,source,finish,cancel}:Props){
+export function KitchenReview({data:scan,source,excerpt,finish,cancel}:Props){
  const root=useRef<HTMLElement>(null)
  useEffect(()=>{
   root.current?.focus({preventScroll:true})
@@ -61,13 +61,18 @@ export function KitchenReview({data:scan,source,finish,cancel}:Props){
     <span role="status">{open?open+' tilbage':count+' valgt'}</span>
    </div>
    <progress value={answers.length-open} max={answers.length} aria-label="Gennemgået" />
+   {excerpt?.(row)}
    <h3 aria-live="polite">{fridge?'Hvilken vare ser du?':other?'Hvad står der på linjen?':'Stemmer teksten?'}</h3>
    {row.reasons.length>0?<p className="mkai-warn"><ChefIcon name={other?'compare':'review'}/> {row.reasons.join(' ')}</p>:!fridge&&risk(row.text)?<p className="mkai-warn"><ChefIcon name="review"/> Tjek tal og enheder.</p>:null}
    {other?<div className="mkai-choices">{[row.text,row.alternative!].map((s,i)=>
     <button key={i} type="button" aria-pressed={a.value===s} onClick={()=>change(s)}>{s||'Ingen tekst'}</button>)}</div>:
     row.text?<div className="mkai-example">{row.text}</div>:null}
    <label>{fridge?'Varenavn':'Din aflæsning'}
-    <input key={index} maxLength={fridge?120:2000} value={a.value} placeholder={other?'Vælg ovenfor eller skriv selv':'Skriv her'} onChange={e=>change(e.target.value)}/>
+    <input maxLength={fridge?120:2000} value={a.value} placeholder={other?'Vælg ovenfor eller skriv selv':'Skriv her'} onChange={e=>change(e.target.value)} onKeyDown={e=>{
+     if(e.key==='Enter'&&!e.nativeEvent.isComposing&&!e.repeat&&readable(a.value)&&(!fridge||a.value.length<=120)){
+      e.preventDefault();change(a.value,'keep')
+     }
+    }}/>
    </label>
    {a.state!=='open'&&<small>{a.state==='keep'?<><ChefIcon name="confirm"/> Godkendt</>:'Udeladt'} · <button type="button" className="mkai-link" onClick={()=>change(a.value)}>Fortryd</button></small>}
    {fridge&&a.value.length>120&&<small>Forkort navnet til højst 120 tegn.</small>}

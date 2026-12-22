@@ -3,12 +3,15 @@ import {api,pages as staticSite} from '../../api'
 import {renderPage,type Page} from '../../scanner/media'
 import {allocate,requirements,inventory,firstMatch} from '../../domain/kitchen.ts'
 import {readLocal} from '../../scanner/ocr'
+import {regionFor} from '../../scanner/recipeScan'
+import type {PageLine} from '../../scanner/layout'
 import {canUseLayer} from '../../scanner/media'
 import {filters} from '../../domain/search.ts'
 import index from './opskrifter.json'
 import {fmt,foodKey} from '../../domain/units.ts'
 import type {Recipe,Stock} from '../../types'
 import {photoHint,parseScan,compareDevice,sourceSearch,localLinks,rankDishes,type Kind,type Scan,type decide} from './kitchen.ts'
+import {LineImage} from '../../scanner/LineImage'
 import {KitchenReview,ChefIcon} from './KitchenReview'
 
 const offline='Ingen forbindelse til pc-modellen. Brug læsning på denne enhed, eller tjek din pc.'
@@ -53,20 +56,21 @@ export async function inspectPages(kind:Kind,pages:Page[],signal:AbortSignal,onP
  signal.throwIfAborted()
  if(!onPC){
   if(kind==='fridge')throw Error('Brug Genkend råvarer på denne enhed.')
-  const read=await readLocal(pages,progress,signal)
+  const read=await readLocal(pages,progress,signal,false,kind==='handwriting'?'single':'auto')
   signal.throwIfAborted()
   let other:string[]|null=null
   const doubts=read.doubt.slice()
   if(kind==='handwriting'){
    const alternate=pages.map(p=>({...p,forceImage:true,brightness:p.brightness>=110?Math.max(60,p.brightness-15):p.brightness+12}))
-   const pass=await readLocal(alternate,s=>progress('Anden aflæsning · '+s),signal)
+   const pass=await readLocal(alternate,s=>progress('Anden aflæsning · '+s),signal,false,'single')
    signal.throwIfAborted()
    other=pass.texts
    doubts.push(...pass.doubt)
   }
   const data=compareDevice(kind,read.texts,other,doubts)
   if(pages.some(canUseLayer))data.warnings.push('Første gennemgang bruger PDF-tekst, hvor det er muligt.')
-  return {data,images,onPC}
+  const locations=data.items.map(row=>regionFor(canUseLayer(pages[row.image])?pages[row.image].layerLines||[]:read.regions[row.image]||[],row.text))
+  return {data,images,onPC,locations}
  }
  let response:unknown
  try{response=await ask({kind,images},signal)}
@@ -77,18 +81,19 @@ export async function inspectPages(kind:Kind,pages:Page[],signal:AbortSignal,onP
 }
 export function KitchenChoice({fridge,pages,send,pc}:{fridge:boolean,pages:Page[],send:(kind:Kind,onPC:boolean)=>void,pc:boolean}){
  const count=pages.length
- const [visible,toggle]=useState(false),[hints,report]=useState<string[]>([])
+ const [hints,report]=useState<string[]>([])
  useEffect(()=>{
-  if(!visible&&!fridge)return
   let active=true
   async function check(){
    const notes:string[]=[]
    for(const [i,p] of pages.entries()){
     if(!active)return
     try{
-     const c=await renderPage(p,760)
+     if(!fridge&&canUseLayer(p))continue
+     const c=await renderPage(p,760,true)
      const px=c.getContext('2d')!.getImageData(0,0,c.width,c.height)
      const hint=photoHint(c.width,c.height,px.data)
+     c.width=c.height=1
      if(hint)notes.push('Billede '+(i+1)+' · '+hint)
     }catch{notes.push('Kontrollér billede '+(i+1)+' manuelt.')}
    }
@@ -96,16 +101,15 @@ export function KitchenChoice({fridge,pages,send,pc}:{fridge:boolean,pages:Page[
   }
   void check()
   return ()=>{active=false}
- },[visible,pages,count,fridge])
+ },[pages,count,fridge])
  const [kind,pick]=useState<Kind>(fridge?'fridge':'handwriting')
  const [yes,set]=useState(false)
- return <>{fridge&&hints.length>0&&<div className="callout warn" role="status">{hints.map(h=><div key={h}>{h}</div>)}</div>}<details className="mkai mkai-panel" onToggle={e=>{toggle(e.currentTarget.open);if(!e.currentTarget.open)set(false)}}>
+ return <>{hints.length>0&&<div className="callout warn" role="status">{hints.map(h=><div key={h}>{h}</div>)}</div>}<details className="mkai mkai-panel" onToggle={e=>{if(!e.currentTarget.open)set(false)}}>
   <summary>{fridge?(pc?'Tjek billedet eller brug min pc':'Tjek hyldebilledet'):'Tjek håndskrift eller tryk linje for linje'}</summary>
   <div className="mkai-work">
    {!fridge&&<div className="mkai-choices">{(['handwriting','print'] as const).map(k=>
     <button type="button" key={k} aria-pressed={kind===k} onClick={()=>{pick(k);set(false)}}><ChefIcon name={k}/>{k==='print'?'Tryk':'Håndskrift'}</button>)}</div>}
    <p>{fridge?'Vælg en hylde ad gangen. Tag et nærbillede, hvis etiketten er skjult.':kind==='handwriting'?'Siden læses to gange. Sammenlign hver linje med originalen, især tal, tider og brøker.':'Trykt tekst læses én gang. Tjek den linje for linje, inden du går videre.'}</p>
-   {!fridge&&hints.length>0&&<div className="mkai-warn" role="status">{hints.map(h=><div key={h}>{h}</div>)}</div>}
    {count>3&&<p>Vælg højst tre sider til gennemgangen. Den almindelige scanner er stadig tilgængelig.</p>}
    {fridge&&!pc&&count<=3&&<small>Se efter skjulte varer og slørede etiketter. Luk panelet, og vælg Genkend råvarer, når du er klar.</small>}
    {!fridge&&<><small>Tekstgenkendelse på denne enhed kan have svært ved håndskrift. Ved håndskrift sammenlignes to lokale aflæsninger med forskellig lysstyrke.</small>
@@ -116,9 +120,12 @@ export function KitchenChoice({fridge,pages,send,pc}:{fridge:boolean,pages:Page[
   </div>
  </details></>
 }
-type CaptureResult={data:Scan,images:string[]}
+type CaptureResult={data:Scan,images:string[],locations?:(PageLine|undefined)[]}
 export function KitchenCheck({value,finish,cancel}:{value:CaptureResult,finish:(r:ReturnType<typeof decide>)=>void,cancel:()=>void}){
- return <KitchenReview data={value.data} source={i=><img alt={'Valgt udsnit '+(i+1)} src={value.images[i]}/>} finish={finish} cancel={cancel}/>
+ return <KitchenReview data={value.data} excerpt={row=>{
+  const box=value.locations?.[value.data.items.indexOf(row)]
+  return box?<LineImage src={value.images[row.image]} box={box}/>:null
+ }} source={i=><img alt={'Valgt udsnit '+(i+1)} src={value.images[i]}/>} finish={finish} cancel={cancel}/>
 }
 
 export function RecipeSources({initialQuery=''}:{initialQuery?:string}){

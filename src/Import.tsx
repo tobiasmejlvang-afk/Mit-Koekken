@@ -2,13 +2,15 @@ import {useEffect,useRef,useState} from 'react'
 import {api} from './api'
 import {inspectPages,KitchenCheck,useKitchenFlags} from './koekken/ai/KitchenAssist'
 import type {Kind,decide} from './koekken/ai/kitchen'
-import {Head,Icon} from './ui'
+import {Head,Icon,Modal} from './ui'
 import type {Data,Recipe,Stock} from './types'
 import {Capture} from './scanner/Capture'
 import {Confirm,Review,newItem,type Selection,type ReviewState} from './scanner/Review'
 import {Voice} from './scanner/Voice'
 import {collectLabels} from './scanner/labels'
 import {errorText,limitBytes,maxPages,readPages,type Page} from './scanner/media'
+import {parsePageSelection} from './scanner/layout'
+import {scanRecipe,type ScanDetails} from './scanner/recipeScan'
 import {readLocal} from './scanner/ocr'
 import {clearVision,combine,inspect,type Mode} from './scanner/vision'
 import './scanner/scan.css'
@@ -43,6 +45,8 @@ export default function Import({page,go,data,edit,saveStock}:Props){
   const [text,changeText]=useState(savedText)
   const [url,setUrl]=useState(staging.url)
   const [manualLink,setManualLink]=useState(false)
+  const [picker,choose]=useState<{count:number,max:number,resolve:(pages:number[])=>void}>()
+  const [numbers,selectNumbers]=useState(''),[pageError,showError]=useState('')
   const [busy,progress]=useState('')
   const [listening,active]=useState(false)
   const [error,warn]=useState('')
@@ -74,6 +78,7 @@ export default function Import({page,go,data,edit,saveStock}:Props){
     warn('')
     progress('')
     inspectResult(undefined)
+    choose(undefined)
     const controller=new AbortController()
     if(link)api('/api/status',{cache:'no-store',signal:controller.signal})
       .then(r=>r.ok?r.json():null).then(v=>{
@@ -101,7 +106,13 @@ export default function Import({page,go,data,edit,saveStock}:Props){
       for(const file of files.slice(0,maxPages)){
         if(signal.aborted)return
         try {
-          const loaded=await readPages(file,maxPages-next.length,fridge)
+          const loaded=await readPages(file,maxPages-next.length,fridge,(count,max)=>new Promise(resolve=>{
+            if(signal.aborted){resolve([]);return}
+            selectNumbers('');showError('')
+            const stop=()=>resolve([])
+            signal.addEventListener('abort',stop,{once:true})
+            choose({count,max,resolve:value=>{signal.removeEventListener('abort',stop);choose(undefined);resolve(value)}})
+          }),signal)
           if(signal.aborted)return
           if([...next,...loaded].reduce((sum,p)=>sum+p.src.length*.75,0)>limitBytes)throw Error('Vælg færre eller mindre billeder. Grænsen er 32 MB i alt.')
           next.push(...loaded)
@@ -114,10 +125,10 @@ export default function Import({page,go,data,edit,saveStock}:Props){
       }
     })
   }
-  function draft(original:string,source:string,doubt:string[]=[],sourcePages:Page[]=[],current=original){
+  function draft(original:string,source:string,doubt:string[]=[],sourcePages:Page[]=[],current=original,details?:ScanDetails){
     if(!original.trim())throw Error('Der mangler tekst. Indsæt opskriften eller vælg en anden kilde.')
     if(original.length>50000)throw Error('Vælg en kortere tekst på højst 50.000 tegn.')
-    setReview({original,current,source,doubt,pages:sourcePages,via:page})
+    setReview({original,current,source,doubt,pages:sourcePages,via:page,details})
     go('review')
   }
   function smart(kind:Kind,onPC:boolean){
@@ -135,24 +146,22 @@ export default function Import({page,go,data,edit,saveStock}:Props){
       setSelection({place,pages,items,texts:pages.map((_,i)=>picked.data.items.filter(it=>it.image===i).map(it=>it.text).join('\n')),model:true})
       go('confirm')
     }else{
-      draft(result.original,(picked.data.kind==='handwriting'?'Håndskrift · to aflæsninger':'Tryk · tekstlæsning')+(picked.onPC?' · pc':' · denne enhed'),result.doubt,pages,result.current)
+      draft(result.original,(picked.data.kind==='handwriting'?'Håndskrift · to aflæsninger':'Tryk · tekstlæsning')+(picked.onPC?' · pc':' · denne enhed'),result.doubt,pages,result.current,{notes:[],locations:result.pages.map(page=>({page}))})
     }
     inspectResult(undefined)
   }
-  function read(){
+  function read(raw=false){
     run('Gennemgår siderne …',async signal=>{
-      const results=await readLocal(pages,progress,signal,fridge)
-      if(signal.aborted)return
-      const {texts,doubt}=results
-      if(fridge){
-        setSelection({place,pages,texts,items:collectLabels(texts,false).map(f=>({...newItem(place,f),checked:false})),model:false})
-        go('confirm')
-      } else {
-        const original=texts.join('\n\n').trim()
-        if(!original)throw Error('Der blev ikke fundet læsbar tekst. Prøv et nærmere udsnit eller indsæt teksten selv.')
-        const current=results.revised.join('\n\n').trim()
-        draft(original,pages.map(p=>p.name).join(' · '),doubt,pages,current)
+      if(!fridge){
+        const result=await scanRecipe(pages,progress,signal,raw)
+        if(signal.aborted)return
+        draft(result.original,pages.map(p=>p.name).join(' · '),result.doubt,pages,result.current,{notes:result.notes,locations:result.locations})
+        return
       }
+      const {texts}=await readLocal(pages,progress,signal,true)
+      if(signal.aborted)return
+      setSelection({place,pages,texts,items:collectLabels(texts,false).map(f=>({...newItem(place,f),checked:false})),model:false})
+      go('confirm')
     })
   }
   function recognize(mode:Mode,labels:boolean){
@@ -200,12 +209,23 @@ export default function Import({page,go,data,edit,saveStock}:Props){
     {busy&&<div role="status" className="callout between scanBusy"><strong>{busy}</strong>
       <button className="btn outline" onClick={()=>{job.current?.abort();job.current=null;progress('')}}>Afbryd</button>
     </div>}
+    {picker&&<Modal title="Vælg sider fra PDF" close={()=>picker.resolve([])}>
+      <p>Dokumentet har {picker.count} sider. Du kan vælge op til {picker.max} sider til opskriften.</p>
+      <form className="stack" onSubmit={e=>{e.preventDefault()
+        try{picker.resolve(parsePageSelection(numbers,picker.count,picker.max))}catch(err){showError(errorText(err))}
+      }}>
+       <label>Sidetal<input autoFocus maxLength={100} value={numbers} placeholder="Fx 3, 5–6" onChange={e=>{selectNumbers(e.target.value);showError('')}}/></label>
+       {pageError&&<p role="alert">{pageError}</p>}
+       <div className="row"><button className="btn primary" disabled={!numbers.trim()}>Hent valgte sider</button>
+       <button className="btn outline" type="button" onClick={()=>picker.resolve([])}>Spring filen over</button></div>
+      </form>
+    </Modal>}
     <fieldset disabled={!!busy}>
       {capture&&picked?<KitchenCheck value={picked} finish={finishSmart} cancel={()=>inspectResult(undefined)}/>:
-      capture?<Capture smart={smart} pc={flags.scan} key={page} pages={pages} setPages={setPages} page={page} files={add} place={place} setPlace={v=>{staging.place=v;showPlace(v)}} read={read} recognize={recognize} busy={busy} error={warn} go={go}/>:
+      capture?<Capture smart={smart} pc={flags.scan} key={page} pages={pages} setPages={setPages} page={page} files={add} place={place} setPlace={v=>{staging.place=v;showPlace(v)}} read={read} resume={review&&review.pages.length&&review.pages.every((p,i)=>pages[i]===p)&&review.pages.length===pages.length?()=>go('review'):undefined} recognize={recognize} busy={busy} error={warn} go={go}/>:
       page==='confirm'||page==='review'?
         page==='confirm'&&selection?<Confirm value={selection} change={items=>setSelection({...selection,items})} saveStock={save} stock={data.stock} go={go}/>:
-        page==='review'&&review?<Review item={review} change={current=>setReview({...review,current})} edit={acceptRecipe} go={go} recipes={data.recipes}/>:
+        page==='review'&&review?<Review item={review} change={(current,checked)=>setReview({...review,current,checked})} edit={acceptRecipe} go={go} recipes={data.recipes}/>:
         <div className="card stack"><h2>Vælg en kilde først</h2><p>En gennemgang ligger kun i den åbne fane. Efter bekræftelse gemmes en opskrift som kladde.</p><div><button className="btn primary" onClick={()=>go(fallback)}>{fridge?'Scan køleskab':'Tilføj opskrift'}</button></div></div>:
       <div className="split">
         <form className="card stack" onSubmit={e=>{e.preventDefault();loadText()}}>

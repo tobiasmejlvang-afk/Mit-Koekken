@@ -58,14 +58,24 @@ function distance(shape:Shape,candidate:Shape){
   return sum/shape.cells.length+.06*Math.abs(Math.log(shape.ratio/candidate.ratio))
 }
 export function fraction(canvas:HTMLCanvasElement,word:{text:string,bbox:Rect}){
-  const token=word.text.match(/^(\d{0,3})%[24]?$/)
-  if(!token)return
+  // A diagonal can produce an extra digit or a percent sign. Neither is
+  // sufficient evidence for correction. Compare the entire original bitmap
+  // with both the literal token and plausible fractions in several fonts.
+  const pct=word.text.match(/^(\d{0,3})%[24]?$/)
+  const numeric=word.text.match(/^(\d{0,2})(?:[17]2|[137]4)$/)
+  const digits=pct?.[1]??numeric?.[1]
+  if(digits===undefined)return
   const shape=descriptor(canvas,word.bbox)
   if(!shape)return
-  const scores=['%','½','¼','¾'].map(glyph=>{
-    const value=token[1]+glyph
-    return {value,score:Math.min(...samples(value).map(candidate=>distance(shape,candidate)))}
-  }).sort((a,b)=>a.score-b.score)
-  if(!scores[0].value.includes('%') && scores[0].score<.14 && scores[0].score<.83*scores[1].score) return scores[0].value
+  const prefixes=[digits]
+  if(pct&&/[17]$/.test(digits))prefixes.push(digits.slice(0,-1))
+  const candidates=new Set([word.text,...prefixes.flatMap(prefix=>['%','½','¼','¾'].map(glyph=>prefix+glyph))])
+  const scores=Array.from(candidates,value=>({
+    value,score:Math.min(...samples(value).map(candidate=>distance(shape,candidate)))
+  })).sort((a,b)=>a.score-b.score)
+  const best=scores[0]
+  if(!/[½¼¾]$/.test(best.value))return
+  const strict=numeric||best.value.length<digits.length+1
+  if(best.score<(strict ? .100 : .14)&&best.score<(strict ? .68 : .83)*scores[1].score)return best.value
 }
 
