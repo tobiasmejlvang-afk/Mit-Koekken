@@ -1,0 +1,16 @@
+﻿MIT KØKKEN 3.2 GRATIS · WINDOWS X64
+
+1. Behold din gamle mappe og dine browserdata. Eksportér gerne en kopi under Indstillinger → Data og backup. Gem backupfilen privat, den indeholder også billeder.
+2. Udpak hele ZIP-filen i en ny mappe. Luk en tidligere lokal Mit Køkken-server med Ctrl+C. Kør Start Mit Koekken.cmd. Lad servervinduet stå åbent. Node.js 24.24.0 til Windows x64 følger med under runtime.
+3. Brug samme browserprofil og samme adresse som før. Standardadressen er http://127.0.0.1:4173/. Vælg Opdatér nu, hvis den gamle app vises. Vent med at opdatere til du er færdig med igangværende redigering eller madlavning.
+4. GitHub Pages, 127.0.0.1 og localhost har hver sit lager. Brug din egen parring under Forbindelser og privatliv, hvis du vil dele en kogebog på tværs af enheder. Tjek forskellene før du vælger ved en konflikt.
+
+Hent fra et link
+Vælg Tilføj → Hent fra et link. Indsæt adressen til én offentlig opskrift og tryk Hent opskrift. Slå Gem direkte i kogebogen fra, hvis du hellere vil rette en kladde først. En mulig dublet bliver ikke overskrevet. Pc'en henter siden direkte. Sider bag login, annonceblokering, private adresser og hjemmesider uden tilgængelige opskriftsfelter kan kræve Indsæt tekst med kilde.
+
+Billeder og håndskrift
+Lynscan og Lynscan med lup er til hele hylder. Tjek billedforslagene. Vælg en lokal model under Læs håndskrift for at læse hele sider. Sammenlign alle tal med originalen før du gemmer. Modellerne følger med ZIP-filen. Valgfri pc-analyse med Ollama kræver en separat, lokal installation og en kompatibel model. Se README-SERVER.md. Standardopsætningen aktiverer ikke Ollama eller netværksdeling.
+
+Kildekode og modellicenser
+https://github.com/tobiasmejlvang-afk/Mit-Koekken
+Se dist/vision, dist/ocr og runtime/LICENSE. Ingen køkkenkode, konti, servernøgler eller brugerdata følger med.

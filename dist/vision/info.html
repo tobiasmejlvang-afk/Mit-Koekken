@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="da"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mit Køkken · Om billedgenkendelsen</title>
+<link rel="icon" type="image/png" href="../brand/app-icon-192.png">
+<style>
+body{background:#f9f7f1;color:#233c32;font:1rem/1.6 system-ui,sans-serif;max-width:42rem;margin:auto;padding:2rem 1.25rem 5rem}
+h1,h2{color:#153f33;font-family:Georgia,serif;line-height:1.13}h1{font-size:clamp(2rem,7vw,3rem)}h2{margin-top:1.6em}
+a{color:#14563e;text-underline-offset:.2em;overflow-wrap:anywhere}a:focus-visible{outline:3px solid #ac6123}
+</style><main><a href="../#fridgeScan">← Til Mit Køkken</a>
+<h1>Sådan ser appen råvarer</h1>
+<p>Ved <strong>Genkend råvarer</strong> analyseres fotos i din egen browser. Vælg et nærbillede af én vare for den hurtigste aflæsning. Ved flere varer kombinerer appen en søgning efter objekter med en vurdering af udsnit. Et nummer viser, hvilket område et forslag bygger på.</p>
+<p>Modellerne har et begrænset ordforråd. De kan forveksle lignende varer og overse mad, der er dækket til. Kontrollér navnene. Du afgør selv mængde, dato og om maden kan bruges. Den valgfrie eksterne analyse er en separat funktion.</p>
+<h2>Modeller og rettigheder</h2>
+<p><a href="https://huggingface.co/BeimingJingli/smart-fridge-yolo11n">Smart Fridge YOLO11n</a> af BeimingJingli lokaliserer varer i 30 kategorier. Mit Køkken 1.1.0 bruger en ændret udgave med mindre billedformat, tilpassede koordinater og danske navne. Model og tilhørende analysemodul udgives under <a href="./AGPL-3.0.txt" lang="en">GNU AGPL v3</a>. Se <a href="./MODEL.txt">modelbeskrivelsen</a>, <a href="./training_config.txt">træningsindstillinger</a> og <a href="https://huggingface.co/BeimingJingli/smart-fridge-yolo11n/tree/efd07f21962e1a1d9d21b102ab870e1fa2f88980">originalt kontrolpunkt og eksport</a>. Modellen er trænet på <a href="https://universe.roboflow.com/fridge-dataset/fridge-food-images/dataset/14">fridge food images v14</a> fra fridge-dataset på Roboflow, CC BY 4.0 ifølge modelbeskrivelsen.</p>
+<p>Til nærbilleder bruger vi <a href="https://github.com/onnx/models/tree/main/validated/vision/classification/mobilenet">MobileNet V2 INT8 fra ONNX Model Zoo</a> med en ny afslutning, trænet til 43 varegrupper. Se <a href="./LICENSE-ONNX.txt">Apache 2.0</a>. Billedgrundlaget er <a href="https://github.com/marcusklasson/GroceryStoreDataset">Grocery Store Dataset</a> af Marcus Klasson, Cheng Zhang og Hedvig Kjellström, WACV 2019. Se <a href="./LICENSE-GROCERY.txt">MIT-licens</a> og <a href="https://arxiv.org/abs/1901.00711">artiklen</a>.</p>
+<p><a href="https://onnxruntime.ai/">ONNX Runtime Web</a> 1.23.2 fra Microsoft står for beregningerne i WebAssembly. Se <a href="./ORT-LICENSE.txt">MIT-licens</a> og <a href="./ORT-NOTICES.txt">tredjepartslicenser</a>.</p>
+<h2>Nye lokale modeller</h2>
+<p>Lynscan bruger YOLOE-26s med en fast ordliste. Med lup undersøger den også fire overlappende udsnit. Se <a href="./AGPL-3.0.txt">AGPL-3.0</a> og <a href="https://github.com/tobiasmejlvang-afk/Mit-Koekken/tree/main/training/yolo">filer til konvertering</a>.</p>
+<p>Læs håndskrift kan bruge Pleias, PP-OCR og TrOCR. Kontrollér alle tal og linjer. Se <a href="./MODEL-LICENCES.txt">modelkilder og licenser</a> og <a href="./PADDLE-LICENSE.txt">Paddle-licensen</a>.</p>
+<h2>Hent kildekoden</h2>
+<p>Du kan gratis hente <a href="https://github.com/tobiasmejlvang-afk/Mit-Koekken/tree/main">hele kildekoden til denne version</a>, herunder <a href="https://github.com/tobiasmejlvang-afk/Mit-Koekken/tree/main/public/vision">analysemodulet</a> og <a href="https://github.com/tobiasmejlvang-afk/Mit-Koekken/tree/main/training">trænings- og konverteringsfiler</a>. Der følger ingen garanti med programmerne.</p>
+</main></html>
