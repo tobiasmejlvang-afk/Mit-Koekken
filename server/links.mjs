@@ -1,3 +1,4 @@
+import {parseDocument} from './recipe-document.mjs'
 import { BlockList, isIP } from 'node:net'
 import { lookup } from 'node:dns/promises'
 import http from 'node:http'
@@ -37,6 +38,9 @@ export async function resolveTarget(input, previous, resolve = lookup) {
   try { url = new URL(input, previous) } catch { invalidUrl() }
   if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.port ||
       (previous?.protocol === 'https:' && url.protocol !== 'https:')) invalidUrl()
+  // The bare host redirects even HTTPS visitors to HTTP. Use its HTTPS
+  // canonical recipe site directly and retain the downgrade block at every hop.
+  if(url.hostname==='valdemarsro.dk'){url.hostname='www.valdemarsro.dk';url.protocol='https:'}
   url.hash = ''
   const host = url.hostname.replace(/\.$/, '')
   // Require a public DNS name. URL normalisation already turns unusual numeric IPv4 forms into dotted notation.
@@ -96,8 +100,8 @@ async function retrieve(input, signal, resolve, request) {
         bytes = decoder(bytes, { maxOutputLength: 4 * MiB })
       }
       const charset = /charset\s*=\s*['"]?(?:iso-8859-1|windows-1252)/i.test(response.headers['content-type']) ? 'windows-1252' : 'utf-8'
-      const text = extractRecipe(new TextDecoder(charset).decode(bytes), type.endsWith('json'))
-      return { text, url: target.url.href }
+      const data = documentFields(new TextDecoder(charset).decode(bytes), type.endsWith('json'))
+      return { ...data, url: target.url.href }
     } finally { response.destroy() }
   }
   throw new Problem(422, 'For mange viderestillinger. Prøv den endelige adresse eller indsæt teksten.')
@@ -117,76 +121,9 @@ export async function importLink(input, { resolve = lookup, request = download, 
   }
 }
 
-const entities = {
-  amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', frac12: '½', frac14: '¼', frac34: '¾',
-  aelig: 'æ', AElig: 'Æ', oslash: 'ø', Oslash: 'Ø', aring: 'å', Aring: 'Å', deg: '°', ndash: '–',
+function documentFields(doc,json) {
+  const parsed=parseDocument(doc,json)
+  if(!parsed)throw new Problem(422,'Der mangler ingredienser eller trin. Brug et direkte link til én opskrift, eller indsæt teksten.')
+  return parsed
 }
-function plain(value) {
-  if (typeof value !== 'string' || value.length > 10000) return ''
-  return value.replace(/<[^<>]{0,300}>/g, ' ')
-    .replace(/&(#x[a-fA-F0-9]{1,6}|#\d{1,7}|[a-zA-Z0-9]{1,10});/g, (entity, name) => {
-      if (Object.hasOwn(entities, name)) return entities[name]
-      const code = name.startsWith('#x') ? parseInt(name.slice(2), 16) : Number(name.slice(1))
-      return name[0] === '#' && code > 31 && code <= 0x10ffff ? String.fromCodePoint(code) : entity
-    })
-    .replace(/\s+/g, ' ').trim()
-}
-
-function duration(value) {
-  const parts = /^PT(?:(\d{1,3})H)?(?:(\d{1,4})M)?(?:(\d{1,3})S)?$/i.exec(plain(value))
-  return parts ? Number(parts[1] || 0) * 60 + Number(parts[2] || 0) + Math.ceil(Number(parts[3] || 0) / 60) : 0
-}
-
-function lines(data, depth = 0) {
-  if (depth > 8) return []
-  if (Array.isArray(data)) return data.slice(0, 300).flatMap(item => lines(item, depth + 1))
-  if (isObject(data)) return lines(data.itemListElement || data.text || data.name, depth + 1)
-  if (typeof data !== 'string') return []
-  return data.split(/\r?\n|<br\s*\/?>|<\/(?:p|li)\s*>/i).slice(0, 300).map(plain).filter(Boolean)
-}
-
-function asRecipe(node) {
-  if (!isObject(node) || ![node['@type']].flat().some(type => typeof type === 'string' && /(?:^|\/|:)Recipe$/i.test(type))) return
-  const title = plain(node.name)
-  const ingredients = lines(node.recipeIngredient || node.ingredients)
-  const steps = lines(node.recipeInstructions)
-  if (!title || !(ingredients.length || steps.length)) return
-  const yieldRaw = Array.isArray(node.recipeYield) ? node.recipeYield[0] : node.recipeYield
-  const portions = /^(?:ca\.?\s*)?(\d{1,3})(?:\s*(?:person(?:er)?|pers\.?|portioner|servings?|people|portions?))?$/i.exec(plain(String(yieldRaw)))?.[1]
-  const minutes = duration(node.totalTime) || duration(node.prepTime) + duration(node.cookTime)
-  const text = [title, portions && +portions ? portions + ' personer' : '', minutes ? minutes + ' minutter' : '',
-    'Ingredienser', ...ingredients, 'Fremgangsmåde', ...steps].filter(Boolean).join('\n')
-  if (text.length > 100000) throw new Problem(413, 'Opskriften er for lang. Kopiér de relevante afsnit.')
-  return text
-}
-
-function* scripts(html) {
-  const open = /<script\b([^<>]{0,4096})>/ig
-  const close = /<\/script\s*>/ig
-  for (let match; (match = open.exec(html));) {
-    close.lastIndex = open.lastIndex
-    const end = close.exec(html)
-    if (!end) break
-    if (/\btype\s*=\s*["']?application\/ld\+json(?:['";\s]|$)/i.test(plain(match[1]))) yield html.slice(open.lastIndex, end.index)
-    open.lastIndex = close.lastIndex
-  }
-}
-
-export function extractRecipe(document, json = false) {
-  for (const raw of json ? [document] : scripts(document)) {
-    let root
-    try { root = JSON.parse(raw.trim()) } catch { continue }
-    const pending = [root]
-    let visited = 0
-    while (pending.length && ++visited <= 10000) {
-      const item = pending.pop()
-      const parsed = asRecipe(item)
-      if (parsed) return parsed
-      const children = Array.isArray(item) ? item : isObject(item) ? Object.values(item) : []
-      for (let i = children.length - 1; i >= 0; i--) {
-        if (typeof children[i] === 'object' && pending.length < 10000) pending.push(children[i])
-      }
-    }
-  }
-  throw new Problem(422, 'Ingen struktureret opskrift på siden. Indsæt teksten eller brug et billede.')
-}
+export function extractRecipe(doc,json=false){return documentFields(doc,json).text}

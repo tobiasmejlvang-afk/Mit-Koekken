@@ -1,8 +1,20 @@
-# Mit Køkken · 3.0 Gratis
+# Mit Køkken · 3.2 Gratis
 
 [Åbn Mit Køkken](https://tobiasmejlvang-afk.github.io/Mit-Koekken/)
 
 Gem dine egne opskrifter, se hvilke retter du kan lave med det, du har, og følg ét trin ad gangen. Appen er på dansk. Søgning, billedgenkendelse, tekstlæsning, planlægning og madlavning fungerer lokalt uden login, abonnement, API-nøgle eller betaling pr. scanning.
+
+[Hent Windows-udgaven til x64](https://github.com/tobiasmejlvang-afk/Mit-Koekken/archive/refs/tags/windows-3.2.0.zip) · [Læs Windows-vejledningen](LAES-MIG.txt)
+
+## Hent en opskrift fra nettet
+
+Vælg **Tilføj → Hent fra et link**, indsæt adressen til én opskrift og tryk **Hent opskrift**. Med **Gem direkte i kogebogen** oprettes opskriften med ingredienser, trin, kilde og de angivne tider og portioner. Slå valget fra for at rette en kladde først. En mulig dublet erstatter aldrig den eksisterende opskrift. Du kan også vælge **Hent opskrift** ved et søgeresultat under **Find nye opskrifter**.
+
+I webappen sendes den offentlige adresse uden søgeparametre til en separat funktion på Supabase. Linket kræver ingen parring. Understøttede kilder omfatter Arla, Madens Verden, Mummum, Valdemarsro, Spis Bedre, DK-Kogebogen og Opskrifter.dk. Flere offentlige hjemmesider kan hentes direkte på pc'en. Hvis siden er låst eller ikke har en læsbar opskrift, kan du bruge **Indsæt tekst med kilde**.
+
+## Nye scanningsmuligheder
+
+Vælg **Lynscan** for en hel hylde eller **Lynscan med lup** for fire ekstra udsnit. Under **Læs håndskrift** kan du vælge en model til hele siden. Ingen billeder sendes til linktjenesten. På nettet hentes de ekstra modeller ved første brug og gemmes lokalt, hvis browseren har plads. Windows-pakken har dem med. Gennemgå resultater og kontrollér mængder, tidsangivelser og temperaturer mod kilden.
 
 ## Kom i gang
 
@@ -56,7 +68,7 @@ Når automatisk synkronisering er aktiv, sendes en krypteret kopi efter lokal la
 
 - Søgning, genkendelse af ingredienslinjer, portionsberegning, danske etiketter, lokal tekstgenkendelse, PDF-læsning og forslag til madplan kører i browseren. Dårlige fotos og håndskrift kan give fejl. Madplaner og opskriftsforslag bruger ordlister, beregninger og opskriftsskabeloner. Kontrollér altid forslag før brug.
 - Appen læser først tekstlaget i PDF-filer. En scannet side kan kræve tid og ledig hukommelse. Prøv færre sider ad gangen ved problemer.
-- Til linkimport kræves en server. Den lokale udgave læser strukturerede opskriftsdata fra offentlige hjemmesider. En tilsluttet GitHub-udgave understøtter et afgrænset udvalg af danske opskriftssider. Brug indsat tekst, hvis hjemmesiden blokerer hentning.
+- Linkimport kræver internet. Indsatte tekster, scanning med lokale modeller og din kogebog kan bruges offline.
 - GitHub Pages bruger kun den indbyggede billedlæser på enheden. På en [privat pc-server](README-SERVER.md#valgfri-billedhjælp-på-egen-pc) kan du frivilligt sætte en lokal Ollama-model op. Det kræver ny godkendelse af hvert sæt billeder. Vælg enhedens egne funktioner, hvis pc’en er slukket. Gemte opskrifter og kladder kan indgå i backup og synkronisering. Appen vurderer ikke madens sikkerhed. Browserens diktering og stemmestyring kan sende lyd til browserleverandøren efter dit valg. Funktionerne afhænger af enheden.
 - Gemte data kan bruges offline efter første fulde indlæsning. Når en opdatering er klar, vælger du selv tidspunktet. Færdiggør aktiv madlavning først.
 

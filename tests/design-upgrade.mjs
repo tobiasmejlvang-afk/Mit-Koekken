@@ -120,6 +120,7 @@ async function restore(p,bytes){
  await p.locator('input[aria-label="Vælg backupfil"]').setInputFiles({name:'prøve.json',mimeType:'application/json',buffer:bytes})
  await click(p,'Gendan denne kopi')
  await p.getByText('Din kopi er gendannet.',{exact:false}).first().waitFor()
+ await p.waitForLoadState('networkidle',{timeout:60000})
  await p.reload({waitUntil:'domcontentloaded'})
  await p.getByText('Gemt på enheden',{exact:false}).first().waitFor()
 }
@@ -175,6 +176,7 @@ const brandSHA256={
 const chefIcons=['mk-ai-compare','mk-ai-confirm','mk-ai-handwriting','mk-ai-print','mk-ai-recipe-search','mk-ai-retake','mk-ai-review','mk-ai-shelf','mk-ai-source','mk-ai-zoom-line']
 async function verifyOffline(p,base){
  await p.context().setOffline(true)
+ await p.waitForLoadState('networkidle',{timeout:60000})
  await p.reload({waitUntil:'domcontentloaded'})
  await p.getByText('Offline · Du arbejder lokalt',{exact:false}).first().waitFor()
  const observed=await p.evaluate(async ({base,brandFiles})=>{
@@ -283,7 +285,7 @@ async function run(browser,folder,base){
      return route.abort()
    })
    ctx.on('response',r=>{if(r.status()>=400)errors.push([r.status(),new URL(r.url()).pathname])})
-   ctx.on('requestfailed',r=>errors.push(['failed',new URL(r.url()).pathname.slice(0,100)]))
+   ctx.on('requestfailed',r=>errors.push(['failed',r.failure()?.errorText,new URL(r.url()).pathname.slice(0,100)]))
    ctx.on('page',p=>{
      p.on('pageerror',e=>errors.push(e.message.slice(0,200)))
      p.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,200))})
@@ -354,6 +356,7 @@ async function run(browser,folder,base){
    assert.equal(await p.getByRole('timer').count(),2)
    assert.deepEqual(await p.evaluate(()=>location.hash),'#cook')
    sameData((await stored(p)).data,snap.data,'Waiting update during active cooking')
+   await p.waitForLoadState('networkidle',{timeout:60000})
    await p.close()
    // Closing the last client should permit the waiting worker to activate naturally.
    const upgraded=await ctx.newPage()
@@ -362,6 +365,7 @@ async function run(browser,folder,base){
      const keys=await caches.keys()
      return keys.includes(key)&&keys.filter(k=>k.startsWith('mit-koekken-')).length===1
    },b.key)
+   await upgraded.waitForLoadState('networkidle',{timeout:60000})
    await upgraded.reload({waitUntil:'domcontentloaded'})
    await upgraded.locator('main h1').first().waitFor()
    await checkCache(upgraded,b)

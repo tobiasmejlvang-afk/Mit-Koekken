@@ -1,4 +1,5 @@
 import {useEffect,useMemo,useState} from 'react'
+import {useKitchen} from '../../ui'
 import {api,pages as staticSite} from '../../api'
 import {renderPage,type Page} from '../../scanner/media'
 import {allocate,requirements,inventory,firstMatch} from '../../domain/kitchen.ts'
@@ -129,6 +130,7 @@ export function KitchenCheck({value,finish,cancel}:{value:CaptureResult,finish:(
 }
 
 export function RecipeSources({initialQuery=''}:{initialQuery?:string}){
+ const {go}=useKitchen()
  const [query,change]=useState(initialQuery.slice(0,160)),[expanded,expand]=useState(false)
  const terms=filters(query)
  const skip=terms.some(t=>t.toLowerCase().startsWith('uden '))
@@ -139,13 +141,13 @@ export function RecipeSources({initialQuery=''}:{initialQuery?:string}){
   <small>Listen filtreres på din enhed. Links åbner en anden hjemmeside. Tjek ingredienserne på siden, før du vælger retten.</small>
   {skip?<p role="status">Indekset indeholder kun stikord og kan ikke afgøre, om en råvare er udeladt. Tjek hele opskriften.</p>:
    <div role="status">{matches.length===0&&<p>Intet match. Prøv færre søgeord.</p>}
-    {matches.slice(0,expanded?matches.length:5).map(r=><p className="mkai-dish" key={r.url}><a href={r.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"><ChefIcon name="source"/> {r.title}</a><small>{new URL(r.url).hostname.replace(/^www\./,'')}{r.minutes!==null?' · '+r.minutes+' min.':''}</small></p>)}
+    {matches.slice(0,expanded?matches.length:5).map(r=><p className="mkai-dish" key={r.url}><a href={r.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"><ChefIcon name="source"/> {r.title}</a><small>{new URL(r.url).hostname.replace(/^www\./,'')}{r.minutes!==null?' · '+r.minutes+' min.':''}</small><button type="button" className="btn outline" onClick={()=>go('link',r.url)}>Hent opskrift</button></p>)}
     {matches.length>5&&<small><button type="button" className="mkai-link" aria-expanded={expanded} onClick={()=>expand(!expanded)}>{expanded?'Vis kun de første fem':'Vis alle '+matches.length+' opskriftslinks'}</button></small>}</div>}
   {query.trim()&&<details><summary>Søg videre på nettet</summary>
    <small>Åbn kun en kilde, hvis du vil sende »{query.trim()}« til den side. Brug gerne ét enkelt råvarenavn. Andre sider følger deres egne vilkår og filtre.</small>
    {sourceSearch(query).map(s=><p key={s.url} className="mkai-dish"><a href={s.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">{s.title}</a></p>)}
   </details>}
-  <small>Gem en ret via Tilføj → Importér fra link, eller skriv den selv.</small>
+  <small>Vælg Hent opskrift for at overføre linket til din kogebog.</small>
  </div>
 }
 export function KitchenFind({recipes,stock,open}:{recipes:Recipe[],stock:Stock[],open:(id:string)=>void}){

@@ -1,0 +1,18 @@
+PaddlePaddle / PaddleOCR. Apache License, Version 2.0
+Licenstekst findes i PADDLE-LICENSE.txt i samme mappe.
+
+latin5.onnx er Paddles uændrede inference.onnx fra
+https://huggingface.co/PaddlePaddle/latin_PP-OCRv5_mobile_rec_onnx/tree/89d3a50e2c27e2e7cceeab0e944c25c807d5db4f
+latin5.json er vores konvertering af inference.yml fra samme revision.
+Tegnlisten er udvidet med CTC-blank og mellemrum.
+
+small6.onnx er Paddles uændrede inference.onnx fra
+https://huggingface.co/PaddlePaddle/PP-OCRv6_small_rec_onnx/tree/b8f84f0b80c529de40b4fbb3544b84fa7233a513
+small6.json er vores konvertering af inference.yml fra samme revision.
+Tegnlisten er udvidet med CTC-blank og mellemrum.
+
+Konverteringen ligger i tests/htr-paddle-ord.mjs fra laboratoriets rod.
+Begge modelarkiver er mærket apache-2.0. Der er ikke en særskilt
+NOTICE-fil i de to modelarkiver. Ingen ændring af modelvægtene.
+ONNX Runtime Web 1.23.2 er fælles med de øvrige modeller.
+Se ORT-LICENSE.txt og ORT-NOTICES.txt.

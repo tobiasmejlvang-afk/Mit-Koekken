@@ -1,3 +1,10 @@
 public/brand/*.svg -text
 docs/brand/*.svg -text
 tests/scanner-files/*.pdf binary
+*.onnx binary
+*.wasm binary
+*.npy binary
+*.exe binary
+**/vision/liste.txt -text
+**/vision/*.json -text
+*.cmd text eol=crlf

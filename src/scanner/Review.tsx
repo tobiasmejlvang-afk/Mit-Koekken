@@ -295,7 +295,7 @@ export function Confirm({value,change,saveStock,go,stock}:ConfirmProps){
           <label className="row"><input id={'vare-'+v.id} type="checkbox" checked={v.checked} onChange={e=>modify(v.id,{checked:e.target.checked})} aria-label={'Medtag vare '+(i+1)}/>{i+1}.</label>
           <input style={{flex:1}} aria-label={'Råvare '+(i+1)} value={v.name} maxLength={120} placeholder="Råvare" onChange={e=>modify(v.id,{name:e.target.value,target:''})}/>
         </div>
-        {!!v.hits?.length&&<div className="row"><span className="pill">Billedforslag</span><small>{v.hits[0].name} · foto {[...new Set(v.hits.map(h=>h.page+1))].join(', ')}</small></div>}
+        {!!v.hits?.length&&<div className="row"><span className="pill">Billedforslag</span><small>{v.hits[0].name}{v.hits[0].flag?' · '+v.hits[0].flag:''} · foto {[...new Set(v.hits.map(h=>h.page+1))].join(', ')}</small></div>}
         {!!v.raw.length&&<small>{value.model?'Fra din pc · ':''}Foto {[...new Set(v.sources)].join(', ')} · {v.raw.join(' / ')}</small>}
         {v.name.trim()&&(!v.checked&&existing(v.name).length>0||items.some(x=>x.id!==v.id&&normalized(v.name)===normalized(x.name)))&&<small className="callout warn"><Icon name="duplicate-review"/> Mulig dublet · tjek lager og de øvrige forslag.</small>}
         {v.sources.length>1&&<p className="callout">{v.sources.length} fund er samlet som én vare. Angiv den samlede rest, eller tilføj en ekstra vare.</p>}

@@ -6,7 +6,7 @@ if(!existsSync('dist/index.html'))throw Error('Udpak hele mappen, eller kør pnp
 const {server,address,host,port}=createApp()
 function openApp(){
  console.log('Åbn '+address+' i din browser.')
- if(process.platform==='win32')spawn('explorer.exe',[address+'/'],{windowsHide:true,stdio:'ignore'}).on('error',()=>{})
+ if(process.platform==='win32'&&process.env.BK_NO_OPEN!=='1')spawn('explorer.exe',[address+'/'],{windowsHide:true,stdio:'ignore'}).on('error',()=>{})
 }
 server.on('error',async error=>{
  if(error.code==='EADDRINUSE'&&host==='127.0.0.1'){

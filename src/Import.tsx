@@ -1,9 +1,12 @@
 import {useEffect,useRef,useState} from 'react'
-import {api} from './api'
+import {normalizeLink,fromLink,sameRecipe,type DocumentFields} from './domain/link'
+import {useKitchen} from './ui'
+import {api,pages as web} from './api'
 import {inspectPages,KitchenCheck,useKitchenFlags} from './koekken/ai/KitchenAssist'
 import type {Kind,decide} from './koekken/ai/kitchen'
 import {Head,Icon,Modal} from './ui'
 import type {Data,Recipe,Stock} from './types'
+import {handwritten} from './scanner/handwritten'
 import {Capture} from './scanner/Capture'
 import {Confirm,Review,newItem,type Selection,type ReviewState} from './scanner/Review'
 import {Voice} from './scanner/Voice'
@@ -33,7 +36,7 @@ async function request(path:string,body:unknown,signal:AbortSignal){
   } catch {throw Error('Tjenesten svarede ikke. Prøv igen, eller fortsæt manuelt.')}
   const result=await response.json().catch(()=>null)
   if(!response.ok||!result||typeof result.text!=='string'||!result.text.trim())throw Error(typeof result?.error==='string'?result.error:'Ingen brugbar opskrift eller aflæsning. Prøv at indsætte tekst eller bruge et billede.')
-  return result as {text:string,url?:string}
+  return result as {text:string,url?:string,recipe?:DocumentFields,multiple?:boolean}
 }
 export default function Import({page,go,data,edit,saveStock}:Props){
   const fridge=page==='fridgeScan'||page==='confirm'
@@ -43,7 +46,12 @@ export default function Import({page,go,data,edit,saveStock}:Props){
   const [review,showReview]=useState(staging.review)
   const [place,showPlace]=useState(staging.place)
   const [text,changeText]=useState(savedText)
-  const [url,setUrl]=useState(staging.url)
+  const {id,save:saveRecipe}=useKitchen()
+  const current=useRef(data)
+  current.current=data
+  const [url,setUrl]=useState(id||staging.url)
+  const [auto,automatic]=useState(true)
+  const [existing,duplicate]=useState<{old:Recipe,copy:Recipe}>()
   const [manualLink,setManualLink]=useState(false)
   const [picker,choose]=useState<{count:number,max:number,resolve:(pages:number[])=>void}>()
   const [numbers,selectNumbers]=useState(''),[pageError,showError]=useState('')
@@ -79,18 +87,12 @@ export default function Import({page,go,data,edit,saveStock}:Props){
     progress('')
     inspectResult(undefined)
     choose(undefined)
-    const controller=new AbortController()
-    if(link)api('/api/status',{cache:'no-store',signal:controller.signal})
-      .then(r=>r.ok?r.json():null).then(v=>{
-        if(controller.signal.aborted)return
-        if(link)setManualLink(v?.link!==true)
-      }).catch(()=>{if(!controller.signal.aborted){if(link)setManualLink(true)}})
+    if(link){setUrl(id||staging.url);duplicate(undefined);setManualLink(false)}
     return ()=>{
-      controller.abort()
       job.current?.abort()
       job.current=null
     }
-  },[page])
+  },[page,id])
   async function run(status:string,action:(s:AbortSignal)=>Promise<void>){
     if(job.current)return
     const id=new AbortController()
@@ -150,6 +152,13 @@ export default function Import({page,go,data,edit,saveStock}:Props){
     }
     inspectResult(undefined)
   }
+  function handwriting(variant:string){
+    run('Læser håndskrift …',async signal=>{
+      const result=await handwritten(pages,variant,progress,signal)
+      signal.throwIfAborted()
+      draft(result.original,result.source,result.doubt,pages,result.current,result.details)
+    })
+  }
   function read(raw=false){
     run('Gennemgår siderne …',async signal=>{
       if(!fridge){
@@ -182,11 +191,21 @@ export default function Import({page,go,data,edit,saveStock}:Props){
     })
   }
   function loadText(){
-    if(!link||manualLink){try{draft(text.trim(),voice?'Diktering':link&&url.trim()?url.trim():'Indsat tekst')}catch(e){warn(errorText(e))}return}
-    run('Henter opskriftsdata …',async signal=>{
-      if(!/^https?:\/\//i.test(url.trim()))throw Error('Indsæt en fuld webadresse, der begynder med https:// eller http://.')
-      const result=await request('link',{url:url.trim()},signal)
-      if(!signal.aborted)draft(result.text,typeof result.url==='string'?result.url:url.trim())
+    if(!link||manualLink){try{draft(text.trim(),voice?'Diktering':link&&url.trim()?normalizeLink(url,web):'Indsat tekst')}catch(e){warn(errorText(e))}return}
+    run('Henter ingredienser og fremgangsmåde …',async signal=>{
+      const address=normalizeLink(url,web)
+      const result=await request('link',{url:address},signal)
+      signal.throwIfAborted()
+      const source=result.url||address
+      if(!result.recipe)return draft(result.text,source)
+      const recipe=fromLink(result.recipe,source,result.text)
+      const old=sameRecipe(current.current.recipes,recipe)
+      if(old){duplicate({old,copy:recipe});return}
+      staging.url=''
+      if(!auto||result.multiple){
+        if(result.multiple)recipe.notes=[recipe.notes,'Siden indeholdt flere opskrifter. Tjek den valgte opskrift mod kilden.'].filter(Boolean).join('\n')
+        edit(recipe)
+      }else saveRecipe(recipe,'Opskriften er føjet til din kogebog')
     })
   }
   const fallback=fridge?'fridgeScan':'add'
@@ -194,7 +213,7 @@ export default function Import({page,go,data,edit,saveStock}:Props){
     edit(r)
     staging.review=undefined
     if(review?.pages.length)staging.recipe=[]
-    if(['voice','text'].includes(review?.via||'')||(manualLink&&review?.via==='link')){try{sessionStorage.removeItem(sessionKey)}catch{}}
+    if(['voice','text'].includes(review?.via||'')||(review?.via==='link'&&review.original===text.trim())){try{sessionStorage.removeItem(sessionKey)}catch{}}
     staging.url=''
   }
   const save=(rows:Stock[])=>{
@@ -222,7 +241,7 @@ export default function Import({page,go,data,edit,saveStock}:Props){
     </Modal>}
     <fieldset disabled={!!busy}>
       {capture&&picked?<KitchenCheck value={picked} finish={finishSmart} cancel={()=>inspectResult(undefined)}/>:
-      capture?<Capture smart={smart} pc={flags.scan} key={page} pages={pages} setPages={setPages} page={page} files={add} place={place} setPlace={v=>{staging.place=v;showPlace(v)}} read={read} resume={review&&review.pages.length&&review.pages.every((p,i)=>pages[i]===p)&&review.pages.length===pages.length?()=>go('review'):undefined} recognize={recognize} busy={busy} error={warn} go={go}/>:
+      capture?<Capture handwriting={handwriting} smart={smart} pc={flags.scan} key={page} pages={pages} setPages={setPages} page={page} files={add} place={place} setPlace={v=>{staging.place=v;showPlace(v)}} read={read} resume={review&&review.pages.length&&review.pages.every((p,i)=>pages[i]===p)&&review.pages.length===pages.length?()=>go('review'):undefined} recognize={recognize} busy={busy} error={warn} go={go}/>:
       page==='confirm'||page==='review'?
         page==='confirm'&&selection?<Confirm value={selection} change={items=>setSelection({...selection,items})} saveStock={save} stock={data.stock} go={go}/>:
         page==='review'&&review?<Review item={review} change={(current,checked)=>setReview({...review,current,checked})} edit={acceptRecipe} go={go} recipes={data.recipes}/>:
@@ -230,16 +249,19 @@ export default function Import({page,go,data,edit,saveStock}:Props){
       <div className="split">
         <form className="card stack" onSubmit={e=>{e.preventDefault();loadText()}}>
           <h2>{link?'Webadresse':voice?'Min diktering':'Fra en note eller besked'}</h2>
-          {link&&<><label>Link til opskrift<input value={url} placeholder="https://…" type="url" maxLength={2000} onChange={e=>{staging.url=e.target.value;setUrl(e.target.value)}}/></label>
-            {manualLink?<p className="callout">Automatisk linkhentning er ikke tilgængelig. Indsæt opskriften her, så gemmes adressen som kilde. <button type="button" className="textlink" onClick={()=>go('connection')}>Se forbindelser og login</button></p>:<small>Serveren henter siden og leder efter opskriftsdata. Adressen gemmes som kilde. Du kan rette ingredienserne, før du gemmer.</small>}</>}
+          {link&&<><label>Link til opskrift<input value={url} placeholder="Indsæt et link til en opskrift" type="text" inputMode="url" autoCapitalize="none" spellCheck={false} maxLength={4096} onChange={e=>{staging.url=e.target.value;setUrl(e.target.value);warn('');duplicate(undefined)}}/></label>
+            {!manualLink&&<><small>{web?'Kun adressen uden søgeparametre sendes til Mit Køkkens linktjeneste. Du behøver ingen køkkenkode.':'Din pc henter opskriften direkte fra den valgte hjemmeside.'}</small>
+            <label className="row"><input type="checkbox" checked={auto} onChange={e=>automatic(e.target.checked)}/>Gem direkte i kogebogen</label>
+            <small>{auto?'Du kan redigere opskriften bagefter. Ved en mulig dublet vælger du selv.':'Du kan gennemgå og rette opskriften som kladde, før du gemmer.'}</small></>}
+            {existing&&<div className="callout stack" role="status"><strong>Mulig dublet i kogebogen</strong><span>Du har allerede “{existing.old.title}”. Den bevares uændret.</span><div className="row"><button className="btn primary" type="button" onClick={()=>go('recipe',existing.old.id)}>Åbn eksisterende</button><button type="button" className="btn outline" onClick={()=>edit(existing.copy)}>Redigér som ny kopi</button></div></div>}</>}
           {(!link||manualLink)&&<label>Opskriftstekst<textarea rows={voice?7:11} maxLength={50000} value={text} placeholder="Skriv titel, personer, tid, ingredienser og fremgangsmåde …" onChange={e=>changeText(e.target.value)}/></label>}
-          <div className="row"><button className="btn primary" disabled={listening} type="submit"><Icon name={link&&!manualLink?'link':'arrow-right'}/>{link&&!manualLink?'Hent opskrift':'Gennemgå udkast'}</button></div>
+          <div className="row"><button className="btn primary" disabled={listening||link&&!manualLink&&(!url.trim()||!!existing)} type="submit"><Icon name={link&&!manualLink?'link':'arrow-right'}/>{link&&!manualLink?'Hent opskrift':'Gennemgå udkast'}</button>{link&&<button className="btn outline" type="button" onClick={()=>{setManualLink(!manualLink);warn('');duplicate(undefined)}}>{manualLink?'Hent fra link i stedet':'Indsæt tekst med kilde'}</button>}</div>
         </form>
         {voice?<Voice append={s=>changeText(prev=>(prev?prev+'\n':'')+s)} active={active} go={()=>go('text')}/>:
           <aside className="callout stack">
-            <strong><Icon name="info"/> {link?'Hvis siden ikke kan åbnes':'Skriv, som du plejer'}</strong>
-            <p>{link?'Kopiér opskriftens tekst, eller brug et skærmbillede.':'Skriv gerne hver ingrediens og hvert trin på en ny linje. Tjek mængder og tid i udkastet bagefter.'}</p>
-            <div className="row">{link?<><button className="btn outline" onClick={()=>go('text')}><Icon name="file-text"/>Indsæt tekst</button><button className="btn bare" onClick={()=>go('file')}><Icon name="image"/>Vælg billede</button></>:<button className="btn outline" onClick={()=>go('new')}><Icon name="pencil"/>Skriv fra bunden</button>}</div>
+            <strong><Icon name="info"/> {link?'Brug et direkte opskriftslink':'Skriv, som du plejer'}</strong>
+            <p>{link?(web?'Prøv fx Arla, Valdemarsro, Madens Verden, Mummum, Spis Bedre, DK-Kogebogen eller Opskrifter.dk. Flere sider kan hentes med Windows-udgaven.':'Brug en offentlig hjemmeside med opskriftsdata. Nogle sider spærrer automatisk hentning eller kræver login.'):'Skriv gerne hver ingrediens og hvert trin på en ny linje. Tjek mængder og tid i udkastet bagefter.'}</p>
+            {link&&<small>Hvis siden ikke kan åbnes, kan du indsætte teksten med kilde eller bruge et skærmbillede.</small>}<div className="row">{link?<><button className="btn bare" onClick={()=>go('file')}><Icon name="image"/>Vælg billede</button></>:<button className="btn outline" onClick={()=>go('new')}><Icon name="pencil"/>Skriv fra bunden</button>}</div>
           </aside>}
       </div>}
     </fieldset>

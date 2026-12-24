@@ -1,6 +1,7 @@
 import {KitchenArt} from '../koekken/KitchenAssets'
 import {useEffect,useRef,useState} from 'react'
 import {Icon} from '../ui'
+import {methods} from './handwritten'
 import {KitchenChoice} from '../koekken/ai/KitchenAssist'
 import {ChefIcon} from '../koekken/ai/KitchenReview'
 import type {Kind} from '../koekken/ai/kitchen'
@@ -79,12 +80,14 @@ function Camera({add,close,error}:CameraProps) {
 }
 
 export type CaptureProps={
+  handwriting:(variant:string)=>void,
   smart?:(kind:Kind,onPC:boolean)=>void,pc?:boolean,
   page:string,pages:Page[],setPages:(pages:Page[])=>void,files:(files:File[])=>void,
   place:string,setPlace:(v:string)=>void,read:(raw?:boolean)=>void,resume?:()=>void,
-  busy:string,error:(msg:string)=>void,go:(page:string)=>void,recognize:(mode:'shelf'|'close',labels:boolean)=>void
+  busy:string,error:(msg:string)=>void,go:(page:string)=>void,recognize:(mode:'shelf'|'close'|'fast'|'zoom',labels:boolean)=>void
 }
-export function Capture({smart,pc,page,pages,setPages,files,place,setPlace,read,resume,recognize,busy,error,go}:CaptureProps) {
+export function Capture({handwriting,smart,pc,page,pages,setPages,files,place,setPlace,read,resume,recognize,busy,error,go}:CaptureProps) {
+  const [method,chooseMethod]=useState<string>('htr-pagep')
   const [detail,chooseDetail]=useState(false)
   const [labels,includeLabels]=useState(false)
   const input=useRef<HTMLInputElement>(null)
@@ -175,6 +178,12 @@ export function Capture({smart,pc,page,pages,setPages,files,place,setPlace,read,
       <small>JPG, PNG eller WebP{fridge?'':' og PDF'} · Op til 8 sider pr. opskrift, 16 MB pr. fil og 32 MB i alt.</small>
     </div>
     <div className="stack">
+      {!fridge&&!camera&&pages.length>0&&<div className="card stack">
+        <h2>Læs håndskrift</h2>
+        <label>Lokal model<select value={method} onChange={e=>chooseMethod(e.target.value)}>{methods.map(([id,label,size])=><option key={id} value={id}>{label} · {size}</option>)}</select></label>
+        <small>Billederne bliver på enheden. På nettet hentes modellen første gang. Tjek alle tal og brøker.</small>
+        <button type="button" className="btn outline" onClick={()=>handwriting(method)}><Icon name="scan-text"/>Læs hele opskriften</button>
+      </div>}
       {smart&&!fridge&&!camera&&pages.length>0&&<KitchenChoice pc={!!pc} key={JSON.stringify(pages.map(p=>[p.id,p.rot,p.crop,p.brightness,p.forceImage]))} fridge={false} pages={pages} send={smart}/>}
       <div className="card stack">
         <h2>{fridge?'Find råvarer':pages.length||onlyFile?'Rækkefølge':'Få hele siden med'}</h2>
@@ -203,6 +212,10 @@ export function Capture({smart,pc,page,pages,setPages,files,place,setPlace,read,
           <label className="row"><input type="checkbox" checked={labels} onChange={e=>includeLabels(e.target.checked)}/><Icon name="check-label"/>Læs også etiketter</label>
           <small><Icon name="scan-barcode" size={18}/> Stregkode · Vis varenavnet på emballagen. Scanneren læser kun teksten.</small>
           <button type="button" className="btn primary" disabled={!pages.length||camera} onClick={()=>recognize(detail?'close':'shelf',labels)}><Icon name="sparkles"/>Genkend råvarer</button>
+          {!detail&&pages.length>0&&<><div className="row">
+            <button type="button" className="btn outline" disabled={camera} onClick={()=>recognize('fast',labels)}>Lynscan</button>
+            <button type="button" className="btn outline" disabled={camera} onClick={()=>recognize('zoom',labels)}>Lynscan med lup</button>
+          </div><small>Lynscan undersøger hele hylden. Med lup undersøges også fire udsnit. Modellen fylder 38 MB og hentes første gang.</small></>}
         </div>:<small>Læsningen sker på enheden. Sammenlign især mængder med originalen.</small>}
         {fridge&&<button className="btn outline" disabled={!pages.length||camera} onClick={()=>read()}><Icon name="scan-text"/>Læs etiketter lokalt</button>}
         {smart&&fridge&&!camera&&pages.length>0&&<KitchenChoice pc={!!pc} key={JSON.stringify(pages.map(p=>[p.id,p.rot,p.crop,p.brightness]))} fridge={fridge} pages={pages} send={smart}/>}
